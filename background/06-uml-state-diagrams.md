@@ -111,7 +111,10 @@ the variables are attributes of the class, used by the guards. For the documents
 
 ## 5. From the Diagram to the Code
 
-A state diagram maps naturally to an enumeration and a method that applies the transitions:
+A state diagram maps naturally to an enumeration and a class whose methods apply the transitions, each in its own
+file:
+
+`monitor/sensor_state.py`
 
 ```python
 from enum import Enum
@@ -122,6 +125,12 @@ class SensorState(Enum):
     ONLINE = "online"
     SILENT = "silent"
     OFFLINE = "offline"
+```
+
+`monitor/sensor_tracker.py`
+
+```python
+from monitor.sensor_state import SensorState
 
 
 class SensorTracker:

@@ -90,7 +90,9 @@ data model.
 
 ## 5. In Python
 
-Both are plain classes with type hints; the mapper is a separate class with static or class methods:
+Both are plain classes with type hints, each in its own file; the mapper is a separate class with class methods:
+
+`monitor/measurement.py`
 
 ```python
 class Measurement:
@@ -101,6 +103,12 @@ class Measurement:
         self.kind: str = kind
         self.value: float = value
         self.timestamp: float = timestamp
+```
+
+`monitor/measurement_mapper.py`
+
+```python
+from monitor.measurement import Measurement
 
 
 class MeasurementMapper:

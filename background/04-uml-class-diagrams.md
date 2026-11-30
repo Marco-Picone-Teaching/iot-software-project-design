@@ -194,13 +194,26 @@ How to read it:
 | `describe()` repeated in a subclass | The method is **overridden**: the subclass extends the inherited behavior | `return f"{super().describe()} - ..."` |
 | `set_brightness(level: int)` only in `SmartLamp` | A **new** method, available only from this class down | It also calls the inherited `turn_on()` / `turn_off()` |
 
-The complete code (plain classes, type hints everywhere, runnable with `python devices.py`):
+The complete code: **one class per file**, grouped in the `devices` package, and the program that uses them in a
+separate `main.py` (plain classes, type hints everywhere):
+
+```text
+devices-example/
+├── devices/
+│   ├── __init__.py
+│   ├── device.py              # Device
+│   ├── sensor.py              # Sensor (abstract)
+│   ├── temperature_sensor.py  # TemperatureSensor
+│   ├── actuator.py            # Actuator
+│   └── smart_lamp.py          # SmartLamp
+└── main.py                    # creates the devices and uses them
+```
+
+Each subclass imports only the class it extends: the `import` lines follow the arrows of the diagram.
+
+`devices/device.py`
 
 ```python
-import random
-from abc import ABC, abstractmethod
-
-
 class Device:
     """ Any device of the system: it has an identifier, a name and can be online or offline """
 
@@ -218,6 +231,14 @@ class Device:
     def describe(self) -> str:
         state: str = "online" if self.online else "offline"
         return f"{self.device_id} ({self.name}) - {state}"
+```
+
+`devices/sensor.py`
+
+```python
+from abc import ABC, abstractmethod
+
+from devices.device import Device
 
 
 class Sensor(Device, ABC):
@@ -235,6 +256,14 @@ class Sensor(Device, ABC):
     def describe(self) -> str:
         value: str = "no value yet" if self.last_value is None else f"{self.last_value:.1f} {self.unit}"
         return f"{super().describe()} - last value: {value}"
+```
+
+`devices/temperature_sensor.py`
+
+```python
+import random
+
+from devices.sensor import Sensor
 
 
 class TemperatureSensor(Sensor):
@@ -248,6 +277,12 @@ class TemperatureSensor(Sensor):
     def read(self) -> float:
         self.last_value = random.uniform(self.min_value, self.max_value)  # simulated measurement
         return self.last_value
+```
+
+`devices/actuator.py`
+
+```python
+from devices.device import Device
 
 
 class Actuator(Device):
@@ -266,6 +301,12 @@ class Actuator(Device):
     def describe(self) -> str:
         state: str = "ON" if self.is_on else "OFF"
         return f"{super().describe()} - {state}"
+```
+
+`devices/smart_lamp.py`
+
+```python
+from devices.actuator import Actuator
 
 
 class SmartLamp(Actuator):
@@ -286,6 +327,14 @@ class SmartLamp(Actuator):
 
     def describe(self) -> str:
         return f"{super().describe()} - brightness {self.brightness} %"
+```
+
+`main.py`
+
+```python
+from devices.device import Device
+from devices.smart_lamp import SmartLamp
+from devices.temperature_sensor import TemperatureSensor
 
 
 def main() -> None:
@@ -306,10 +355,12 @@ if __name__ == "__main__":
     main()
 ```
 
+Run it from the `devices-example/` folder with `python main.py`.
+
 Output of one run (the temperature is simulated, so it changes at every run):
 
 ```text
-temp-01 (Office temperature) - online - last value: 20.5 Cel
+temp-01 (Office temperature) - online - last value: 25.9 Cel
 lamp-01 (Office lamp) - online - ON - brightness 70 %
 ```
 
