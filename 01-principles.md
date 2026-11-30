@@ -12,6 +12,7 @@ The [Project documents](04-project-documents.md) describe the documents that put
 ## Contents
 
 1. [Why Structure a Software Project](#1-why-structure-a-software-project)
+   1. [Structured Projects, LLMs and Agents](#11-structured-projects-llms-and-agents)
 2. [From an Idea to Working Software](#2-from-an-idea-to-working-software)
 3. [Guiding Principles](#3-guiding-principles)
 4. [Complementary Views of the Same System](#4-complementary-views-of-the-same-system)
@@ -48,6 +49,141 @@ flowchart LR
 
 The goal of the approach is **not** to produce documents for their own sake, but to discover problems early, share a
 common understanding inside the team and keep track of why the system is built the way it is.
+
+### 1.1 Structured Projects, LLMs and Agents
+
+**Large Language Models (LLMs)** and the **agents** built on them can draft a document, a diagram or a whole component
+in seconds:
+
+- an **LLM** answers a request: it reads the text it is given and produces text (a document, a diagram, some code);
+- an **agent** uses an LLM to **act**: it reads and edits the files of the repository, runs commands and programs,
+  looks at the results and repeats until the task is done (e.g., a coding agent that implements a feature and fixes the
+  errors it finds).
+
+It is tempting to conclude that structuring a project is no longer needed: if code is cheap, why not just ask for it
+and fix it later? The opposite is true. LLMs and agents reduce the cost of **writing**, but not the cost of deciding
+**what** to build and of **checking** that it is right: exactly the questions that a structured project answers. With
+agents this is even more important, because they make larger changes, with less supervision, directly in the project.
+
+LLMs and agents can be used in two ways, both useful:
+
+| Use | What they produce | Main risk |
+|---|---|---|
+| **A partner on the specification and the documents** | Questions, drafts, alternatives, consistency checks | Taking their proposals as answers |
+| **A developer of code** | Functions, classes, components, changes to the repository | Executing decisions that nobody took |
+
+In both cases, the structure of the project is what makes the result reliable.
+
+#### They Fill the Gaps with Plausible Guesses
+
+An LLM knows only what is in its context: the request, the files it is given or reads, the conversation. Whatever is
+not specified, it decides by itself, silently and in a convincing way. Asked to *"signal the sensors that stop
+working"*, an agent will choose a timeout, a message format and an error behavior, and will write the code: perhaps
+reasonable, but not agreed with anybody. The open questions of the project are then answered by the model, not by the
+stakeholders, and nobody knows it.
+
+#### Working on the Specification and the Documents
+
+Before any code exists, LLMs and agents are useful partners for the team: they read a specification without the
+assumptions that the team already has in mind, and they are fast at listing cases, alternatives and inconsistencies.
+An agent can also read all the documents of the repository at once and compare them. They can help in every phase of
+the work:
+
+| Phase | What to ask | What remains to the team (and the stakeholders) |
+|---|---|---|
+| Reading the specification | Find vague, ambiguous or missing points; propose a list of open questions | Choose which questions matter and **ask the stakeholders**: the model cannot answer them |
+| Writing requirements | Classify each statement (FR, QR, CON, ASM, OUT); check that each requirement has one expectation and an observable acceptance criterion; propose failure cases | Agree on the numbers and the expected behaviors |
+| Design and ADRs | Propose alternatives for a decision, with advantages and disadvantages; point out consequences that were not considered | Choose the alternative and write why |
+| Contracts | Draft examples, field tables and error cases from a DTO; check that topics, fields and units are the same in all the documents | Verify the drafts and approve the contract |
+| Diagrams | Draft a Mermaid diagram from a description, or describe in words what a diagram shows | Check that the diagram matches the design and the code |
+| Review | Compare a contract with the code, or a sequence diagram with the class diagram, and list the differences | Decide which side is right and update the other |
+
+For example, a request such as *"Read this project specification and list the statements that cannot be verified as
+they are written. For each one, propose the question to ask the stakeholders. Do not answer the questions."* produces
+a first draft of the open questions in a few seconds. The last sentence matters: unless told otherwise, the model tends
+to answer the questions itself, which is exactly what must not happen.
+
+Two limits must always be kept in mind. The model does not know the stakeholders, the domain or the constraints that
+are not written: its proposals are **drafts to discuss**, not answers. And it can be wrong in a convincing way, for
+example citing a standard, a default value or a library behavior that does not exist: every fact it adds must be
+checked.
+
+#### Developing Code
+
+Here the risks are larger, because the result is executed and, with an agent, the changes are made directly in the
+project:
+
+| Risk | What happens | Example in an IoT project |
+|---|---|---|
+| Hidden assumptions | The model takes decisions that nobody asked for and nobody reviews | A timeout of 60 s instead of the agreed 30 s; a `PUT /rooms/{room_id}` that silently creates rooms |
+| Inconsistent interfaces | Components developed in separate requests do not agree | The producer sends `temp` in Celsius, the consumer expects `temperature` in Kelvin |
+| Plausible but wrong code | The code runs and looks right, but does not meet the requirement | Alerts raised at every measurement instead of once per excursion |
+| Unrequested features | The model adds what "usually" goes with the request | An authentication layer or a database that the project excludes |
+| Unwanted actions | An agent runs commands with side effects | It overwrites `data/rooms.json`, deletes files, or publishes on the real broker instead of a test one |
+| Lost reasons | The code exists, but nobody knows why it is like that | A design choice that the team cannot explain or defend |
+| Documents and code drift apart | Code changes faster than the documents | The contract describes a payload that the code no longer produces |
+| Data leaks | Sensitive data is sent to an external service | Passwords, keys or personal data in a request, or in a file that the agent reads |
+
+**Costs.** Every request has a cost in time, money (tokens) and, above all, **review effort**. Unclear requests
+multiply all three: the model produces a wrong version, the developer reads it, explains the problem, and a new version
+is produced, often several times. An agent can also work for a long time and change many files in one task: the time
+saved writing the code is spent reading it. The cost curve above still holds, and LLMs and agents make it faster to
+climb: a misunderstanding in a requirement produces a lot of wrong code in a few minutes.
+
+#### The Documents as Context
+
+The documents of a structured project are the best context for LLMs and agents, both when they work on other documents
+and when they develop code. Kept in the repository next to the code, they are read by an agent like any other file:
+
+| Document | How it helps |
+|---|---|
+| Requirements with identifiers and acceptance criteria | The request is precise (*"implement FR-05"*) and the result can be checked against a criterion |
+| Open questions | They are answered by the stakeholders **before** asking for code, so the model does not answer them in their place |
+| Communication contracts and DTOs | They make the code of both sides use the same topics, fields, units and error codes |
+| Class diagrams | Class and method names are fixed: the new code fits the rest of the design |
+| ADRs | The agent does not "re-decide" what the team has already decided, with its alternatives and reasons |
+| Implementation plan | Small increments become small tasks and small changes, which can actually be reviewed |
+
+#### A Two-Way Loop
+
+Working with LLMs and agents is not a one-way flow from documents to code. What they produce is also **feedback on the
+documents**, and that feedback must go back into the software engineering work:
+
+- when the agent, reviewing a document, finds a gap, an ambiguity or an inconsistency, the team turns it into an
+  **open question** for the stakeholders, a corrected **requirement**, or a new **ADR**;
+- when the code reveals that the agent had to **guess** (a timeout, a field name, an error behavior), the problem is
+  not the request but a **gap in the documents**: it is fixed there first, and only then the code is developed again;
+- when the code changes the design (a new class, a renamed field), the documents are updated in the same step.
+
+```mermaid
+flowchart LR
+    DOC["Documents<br/>requirements, contracts, ADRs"] -->|"context"| AG["Agent"]
+    AG -->|"questions, drafts"| REV["Team review<br/>(with the stakeholders)"]
+    AG -->|"code"| REV
+    REV -->|"answers, decisions,<br/>fixed gaps"| DOC
+    REV -->|"accepted code"| SW["Working software"]
+```
+
+The loop always closes on the **documents**: they are the reference for the team and the context for the next task.
+Only the code that passes the review becomes part of the working software.
+
+#### Good Practices
+
+- Use LLMs and agents to **question** the specification and to **draft and review** the documents; the answers to the
+  open questions come from the stakeholders, and the decisions from the team.
+- Write (or at least review and agree on) requirements, contracts and decisions **before** asking for the code: they
+  are the part of the work that the team cannot delegate.
+- Give an agent **one increment at a time**, citing the identifiers (`FR-xx`, `C-xx`, `ADR-xxxx`) and pointing to the
+  relevant documents.
+- Limit what an agent can do: work on a separate branch, let it run only the commands it needs, and never against real
+  devices, real data or the production broker.
+- Review every document or change as if it had been written by a new member of the team: the team, not the model, is
+  responsible for the result.
+- When the agent had to guess, fix the **documents** first (a new open question, a corrected requirement, a new ADR),
+  then ask again: correcting only the request leaves the gap open for the next one.
+- When the code changes, update the documents in the same step (see [Living Documentation](#6-living-documentation)).
+- Never put passwords, keys or personal data in a request, or in files that an agent can read and send to an external
+  service.
 
 ## 2. From an Idea to Working Software
 
@@ -292,6 +428,7 @@ sequenceDiagram
 | Integration at the end | Incompatibilities are discovered when there is no time left | Small increments, early integration |
 | Only the "happy path" | Failures appear during the demo | At least one meaningful failure flow per interaction |
 | "It works on my machine" | Results are not reproducible | README with execution instructions |
+| "The agent will write it" | The model fills the gaps with unagreed assumptions; the code is not reviewed | Documents as context, one increment per task, review against requirements and contracts (Section 1.1) |
 
 ## Beyond these Guidelines
 
