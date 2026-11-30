@@ -145,7 +145,7 @@ to more than one item.
 - It describes something the system **does**: signaling a sensor → it will be an **FR**.
 - But *"stop working"* cannot be observed as it is: after how long without data? Is a sensor that disconnects the same
   as one that stays connected but sends nothing? These are expectations that only the stakeholders can fix →
-  **open question** (OQ-02).
+  **open question** ([OQ-02](../03-running-example.md#8-open-questions)).
 - Once the behavior is clear, *how* to detect a stopped sensor (the MQTT Last Will, a timeout, or both) is a choice
   among technical alternatives → **ADR**.
 
@@ -153,7 +153,7 @@ to more than one item.
 
 - It does not add a behavior: it says **how well** an existing behavior must work → it will be a **QR**.
 - *"Almost real time"* and *"quickly"* are not measurable: how many seconds, and under which load? → **open question**
-  (OQ-01).
+  ([OQ-01](../03-running-example.md#8-open-questions)).
 - Thinking about how to verify it raises a question that the specification does not mention: to measure a delay, the
   times of different machines must be comparable. The team cannot guarantee it, but needs it → **assumption**.
 
@@ -173,7 +173,7 @@ to more than one item.
 
 - Adding and removing a room are behaviors → **FR**.
 - The statement is **incomplete**: how are the sensors of a room declared? What happens to the limits, the alerts and
-  the messages of a room that is removed? → **open question** (OQ-05).
+  the messages of a room that is removed? → **open question** ([OQ-05](../03-running-example.md#8-open-questions)).
 - *"Saved to files"* (also in Section 3) leaves open how the files are organized and which part of the code writes them: a
   technical choice → **ADR**.
 
@@ -182,7 +182,7 @@ to more than one item.
 
 - It is **not a requirement** by itself: it is information about the domain, useful for examples and demonstrations.
 - But it raises a question: since the limits are chosen by each building manager, can a room exist without limits, or
-  should the typical ones be used when none are given? Only the stakeholders can decide → **open question** (OQ-07).
+  should the typical ones be used when none are given? Only the stakeholders can decide → **open question** ([OQ-07](../03-running-example.md#8-open-questions)).
 
 > *"User authentication (the pilot runs on an isolated network)."* ([Specification, Section 6 - Out of Scope for the Pilot](../03-running-example.md#6-out-of-scope-for-the-pilot))
 
@@ -206,31 +206,31 @@ quality requirements; constraints and assumptions; acceptance criteria.
 **Example (excerpt):**
 
 In the *Source* and *Imposed by* columns, **Spec §3** means *Section 3 of the
-[project specification](../03-running-example.md)* (§ is the usual symbol for "section"); **OQ-xx** is the open
-question that the requirement answers; **ADR-xxxx** is the decision that explains how it is realized; **Team** marks
+[project specification](../03-running-example.md)* (§ is the usual symbol for "section"); **OQ-xx** is the [open
+question](../03-running-example.md#8-open-questions) that the requirement answers; **ADR-xxxx** is the [decision](02-architecture-decision-records.md) that explains how it is realized; **Team** marks
 a requirement raised by the team, not by the specification.
 
 ### Functional Requirements
 
 | ID    | Requirement | Source | Acceptance criterion |
 |-------|-------------|--------|----------------------|
-| FR-01 | Each sensor publishes its measurement every 10 s. | Spec §4 | Consecutive messages of a sensor are 10 s ± 1 s apart. |
-| FR-02 | The Room Monitor provides, through its API, the latest valid value and the status of each sensor of a room. | Spec §3 | After a new measurement, `GET /rooms/{room_id}/sensors` returns the new value. |
-| FR-03 | The Room Monitor raises an alert when a measurement is outside the comfort policy of its room, and clears it when the value returns inside. | Spec §3 | With a policy of 18..26 °C, a temperature of 27 °C produces exactly one active alert; a following 25 °C clears it. |
-| FR-04 | The Room Monitor discards invalid measurements (not SenML, wrong unit, value out of the sensor range, sensor not registered) and logs them. | Spec §3, OQ-03 | An invalid message produces a log entry and no change in the API responses. |
-| FR-05 | The Room Monitor reports a sensor as silent when no measurement arrives for 30 s. | Spec §3, OQ-02, ADR-0001 | Stopping a sensor makes its status `silent` in the API within 30 s ± 2 s. |
-| FR-06 | The Room Monitor provides, through its API, the active alerts of a room. | Spec §3, OQ-04 | `GET /rooms/{room_id}/alerts` returns exactly the alerts raised and not yet cleared. |
-| FR-07 | The Building Management Platform can read (`GET`) and replace (`PUT`) the comfort policy of a room; the new policy applies to the following measurements. | Spec §3, §4, OQ-06, ADR-0002 | After replacing the temperature limits of room 101 with 18..24 °C, a measurement of 25 °C produces an alert. A policy with `min_value` ≥ `max_value` is rejected with `400` and the previous policy is kept. |
-| FR-08 | The Room Monitor saves the registered rooms (one JSON file) and the policy of each room (one JSON file per room) at every change, before answering, and loads them at start-up. | Spec §3, ADR-0004 | After adding room 101, replacing its policy and restarting the Room Monitor, `GET /rooms` lists room 101 and `GET /rooms/101/comfort-policy` returns the replaced policy. |
-| FR-09 | A room is always created together with its comfort policy: there is no default policy. | Spec §4, OQ-07, ADR-0003 | A `POST /rooms` without a valid comfort policy is rejected with `400` and the room is not created. |
-| FR-10 | The Building Management Platform can add a room with its sensors (`POST`) and list the registered rooms (`GET`); only registered rooms are available in the API, and only registered sensors are accepted. | Spec §3, §4, OQ-05, ADR-0002, ADR-0004 | After adding room 101 with `temp-01` and `hum-01`, `GET /rooms/101/sensors` returns both sensors with status `unknown`; adding room 101 again returns `409`; `GET /rooms/999/sensors` returns `404`; a message from `temp-99` is discarded and logged. |
-| FR-11 | The Building Management Platform can remove a room (`DELETE`): its sensors, its policy file and its active alerts are removed, and the following messages of its sensors are discarded. | Spec §3, §4, OQ-05 | After `DELETE /rooms/101` (`204`), `GET /rooms/101/sensors` returns `404`, the policy file of room 101 no longer exists, and a message from `temp-01` is discarded and logged. |
+| FR-01 | Each sensor publishes its measurement every 10 s. | [Spec §4](../03-running-example.md#4-interfaces-and-constraints) | Consecutive messages of a sensor are 10 s ± 1 s apart. |
+| FR-02 | The Room Monitor provides, through its API, the latest valid value and the status of each sensor of a room. | [Spec §3](../03-running-example.md#3-what-the-system-must-do) | After a new measurement, `GET /rooms/{room_id}/sensors` returns the new value. |
+| FR-03 | The Room Monitor raises an alert when a measurement is outside the comfort policy of its room, and clears it when the value returns inside. | [Spec §3](../03-running-example.md#3-what-the-system-must-do) | With a policy of 18..26 °C, a temperature of 27 °C produces exactly one active alert; a following 25 °C clears it. |
+| FR-04 | The Room Monitor discards invalid measurements (not SenML, wrong unit, value out of the sensor range, sensor not registered) and logs them. | [Spec §3](../03-running-example.md#3-what-the-system-must-do), [OQ-03](../03-running-example.md#8-open-questions) | An invalid message produces a log entry and no change in the API responses. |
+| FR-05 | The Room Monitor reports a sensor as silent when no measurement arrives for 30 s. | [Spec §3](../03-running-example.md#3-what-the-system-must-do), [OQ-02](../03-running-example.md#8-open-questions), [ADR-0001](02-architecture-decision-records.md#adr-0001---silent-sensors-detected-by-the-monitor-offline-sensors-by-the-last-will) | Stopping a sensor makes its status `silent` in the API within 30 s ± 2 s. |
+| FR-06 | The Room Monitor provides, through its API, the active alerts of a room. | [Spec §3](../03-running-example.md#3-what-the-system-must-do), [OQ-04](../03-running-example.md#8-open-questions) | `GET /rooms/{room_id}/alerts` returns exactly the alerts raised and not yet cleared. |
+| FR-07 | The Building Management Platform can read (`GET`) and replace (`PUT`) the comfort policy of a room; the new policy applies to the following measurements. | [Spec §3](../03-running-example.md#3-what-the-system-must-do), [§4](../03-running-example.md#4-interfaces-and-constraints), [OQ-06](../03-running-example.md#8-open-questions), [ADR-0002](02-architecture-decision-records.md#adr-0002---rooms-added-with-post-comfort-policy-replaced-with-put) | After replacing the temperature limits of room 101 with 18..24 °C, a measurement of 25 °C produces an alert. A policy with `min_value` ≥ `max_value` is rejected with `400` and the previous policy is kept. |
+| FR-08 | The Room Monitor saves the registered rooms (one JSON file) and the policy of each room (one JSON file per room) at every change, before answering, and loads them at start-up. | [Spec §3](../03-running-example.md#3-what-the-system-must-do), [ADR-0004](02-architecture-decision-records.md#adr-0004---rooms-registered-through-the-api-and-saved-to-one-file-plus-one-file-per-room) | After adding room 101, replacing its policy and restarting the Room Monitor, `GET /rooms` lists room 101 and `GET /rooms/101/comfort-policy` returns the replaced policy. |
+| FR-09 | A room is always created together with its comfort policy: there is no default policy. | [Spec §4](../03-running-example.md#4-interfaces-and-constraints), [OQ-07](../03-running-example.md#8-open-questions), [ADR-0003](02-architecture-decision-records.md#adr-0003---comfort-policy-mandatory-when-a-room-is-added-no-default-policy) | A `POST /rooms` without a valid comfort policy is rejected with `400` and the room is not created. |
+| FR-10 | The Building Management Platform can add a room with its sensors (`POST`) and list the registered rooms (`GET`); only registered rooms are available in the API, and only registered sensors are accepted. | [Spec §3](../03-running-example.md#3-what-the-system-must-do), [§4](../03-running-example.md#4-interfaces-and-constraints), [OQ-05](../03-running-example.md#8-open-questions), [ADR-0002](02-architecture-decision-records.md#adr-0002---rooms-added-with-post-comfort-policy-replaced-with-put), [ADR-0004](02-architecture-decision-records.md#adr-0004---rooms-registered-through-the-api-and-saved-to-one-file-plus-one-file-per-room) | After adding room 101 with `temp-01` and `hum-01`, `GET /rooms/101/sensors` returns both sensors with status `unknown`; adding room 101 again returns `409`; `GET /rooms/999/sensors` returns `404`; a message from `temp-99` is discarded and logged. |
+| FR-11 | The Building Management Platform can remove a room (`DELETE`): its sensors, its policy file and its active alerts are removed, and the following messages of its sensors are discarded. | [Spec §3](../03-running-example.md#3-what-the-system-must-do), [§4](../03-running-example.md#4-interfaces-and-constraints), [OQ-05](../03-running-example.md#8-open-questions) | After `DELETE /rooms/101` (`204`), `GET /rooms/101/sensors` returns `404`, the policy file of room 101 no longer exists, and a message from `temp-01` is discarded and logged. |
 
 ### Quality Requirements
 
 | ID    | Requirement | Source | Acceptance criterion |
 |-------|-------------|--------|----------------------|
-| QR-01 | (Performance) An alert is raised at most 2 s after the time of the measurement that causes it, while all the 20 sensors are publishing. | Spec §5, OQ-01 | Analysis: each alert is logged with the time of the measurement and the time it was raised; in the log of the demo the difference is never above 2 s (relies on ASM-01). |
+| QR-01 | (Performance) An alert is raised at most 2 s after the time of the measurement that causes it, while all the 20 sensors are publishing. | [Spec §5](../03-running-example.md#5-expectations), [OQ-01](../03-running-example.md#8-open-questions) | Analysis: each alert is logged with the time of the measurement and the time it was raised; in the log of the demo the difference is never above 2 s (relies on ASM-01). |
 | QR-02 | (Reliability) If the MQTT broker restarts, the Room Monitor reconnects by itself, without being restarted. | Team (not in the specification) | Demonstration: the broker is stopped and started again; within 30 s the Room Monitor receives measurements again, with no manual action. |
 | QR-03 | (Maintainability) Broker address, HTTP port and data directory are read from a configuration file. | Team (not in the specification) | Inspection: none of these values is written in the code; changing the broker address requires only editing the configuration file. |
 
@@ -238,26 +238,26 @@ a requirement raised by the team, not by the specification.
 
 | ID     | Constraint | Imposed by |
 |--------|------------|------------|
-| CON-01 | Sensors are emulated in Python 3.12 and publish over MQTT. | Spec §4 |
-| CON-02 | Measurements are encoded in SenML+JSON (RFC 8428). | Spec §4: format of the sensors under evaluation |
-| CON-03 | The Room Monitor offers an HTTP API with JSON payloads, called by the Building Management Platform. | Spec §4: the platform already exists |
-| CON-04 | Rooms and comfort policies are saved to local JSON files (no database), in a data directory set in the configuration. | Spec §3 |
+| CON-01 | Sensors are emulated in Python 3.12 and publish over MQTT. | [Spec §4](../03-running-example.md#4-interfaces-and-constraints) |
+| CON-02 | Measurements are encoded in SenML+JSON (RFC 8428). | [Spec §4](../03-running-example.md#4-interfaces-and-constraints): format of the sensors under evaluation |
+| CON-03 | The Room Monitor offers an HTTP API with JSON payloads, called by the Building Management Platform. | [Spec §4](../03-running-example.md#4-interfaces-and-constraints): the platform already exists |
+| CON-04 | Rooms and comfort policies are saved to local JSON files (no database), in a data directory set in the configuration. | [Spec §3](../03-running-example.md#3-what-the-system-must-do) |
 
 ### Assumptions
 
 | ID     | Assumption | Source | If it turns out to be false |
 |--------|------------|--------|-----------------------------|
 | ASM-01 | The clocks of all the components are synchronized (NTP). | Team (needed to verify QR-01) | The times in the log are not comparable and QR-01 cannot be verified |
-| ASM-02 | The Room Monitor, the broker and the platform run on an isolated local network; the platform is the only API client. | Spec §5, §6 | Authentication and encryption become requirements (today OUT-02) |
+| ASM-02 | The Room Monitor, the broker and the platform run on an isolated local network; the platform is the only API client. | [Spec §5](../03-running-example.md#5-expectations), [§6](../03-running-example.md#6-out-of-scope-for-the-pilot) | Authentication and encryption become requirements (today OUT-02) |
 
 ### Exclusions
 
 | ID     | Excluded from the pilot | Source | Note |
 |--------|-------------------------|--------|------|
-| OUT-01 | Actuators (e.g., a heater) | Spec §6 | - |
-| OUT-02 | User authentication | Spec §6 | Valid only under ASM-02 |
-| OUT-03 | Persistence of the measurement history | Spec §6 | Possibly in a second phase |
-| OUT-04 | A user interface | Spec §4, §6 | Provided by the Building Management Platform |
+| OUT-01 | Actuators (e.g., a heater) | [Spec §6](../03-running-example.md#6-out-of-scope-for-the-pilot) | - |
+| OUT-02 | User authentication | [Spec §6](../03-running-example.md#6-out-of-scope-for-the-pilot) | Valid only under ASM-02 |
+| OUT-03 | Persistence of the measurement history | [Spec §6](../03-running-example.md#6-out-of-scope-for-the-pilot) | Possibly in a second phase |
+| OUT-04 | A user interface | [Spec §4](../03-running-example.md#4-interfaces-and-constraints), [§6](../03-running-example.md#6-out-of-scope-for-the-pilot) | Provided by the Building Management Platform |
 
 ---
 
