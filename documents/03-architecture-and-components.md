@@ -35,7 +35,7 @@ flowchart LR
     H -->|"C-02 humidity<br/>SenML, QoS 0"| B
     T -.->|"C-03 status<br/>QoS 1, retained, LWT"| B
     H -.->|"C-03 status<br/>QoS 1, retained, LWT"| B
-    B -->|"subscription<br/>home/room/+/sensor/#"| M
+    B -->|"subscriptions (ADR-0005)<br/>home/room/+/sensor/+/telemetry<br/>home/room/+/sensor/+/status"| M
     P -->|"C-04 ... C-06 add, list, remove rooms<br/>C-07, C-08 read state and alerts<br/>C-09, C-10 read / replace policy<br/>HTTP, JSON"| M
     M -->|"rooms.json<br/>policies/{room_id}.json"| D[("Data files<br/><i>local JSON</i>")]
 ```
@@ -60,6 +60,10 @@ has no user interface: the platform is its only client and presents the data to 
 | `home/room/<room_id>/sensor/<sensor_id>/telemetry` (temperature sensors) | C-01 | P | - | S |
 | `home/room/<room_id>/sensor/<sensor_id>/telemetry` (humidity sensors) | C-02 | - | P | S |
 | `home/room/<room_id>/sensor/<sensor_id>/status` | C-03 | P | P | S |
+
+The Room Monitor subscribes to **all** the rooms with two wildcard filters, `home/room/+/sensor/+/telemetry` and
+`home/room/+/sensor/+/status`, and discards the messages of rooms and sensors that are not registered (FR-04,
+[ADR-0005](02-architecture-decision-records.md#adr-0005---wildcard-subscriptions-for-all-the-rooms-messages-filtered-by-the-registry)).
 
 For request/response interfaces the matrix lists **who calls** and **who serves** each endpoint:
 

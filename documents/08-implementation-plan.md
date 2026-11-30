@@ -16,7 +16,7 @@ uncertainties to resolve early, responsible team members and completion criteria
 
 | Increment | Work | Requirements | Dependencies | Owner | Completion criterion |
 |---|---|---|---|---|---|
-| 1 - Rooms and telemetry | Configuration file; rooms added and listed through the API, kept in memory; temperature sensor publishes; monitor receives, validates and stores it | FR-01, FR-02, FR-04, FR-10 | Contracts C-01, C-04, C-05, C-07 | Alice, Bob | After `POST /rooms` for room 101, a valid measurement is returned by `GET /rooms/101/sensors`; a message from an unregistered sensor is logged and discarded |
+| 1 - Rooms and telemetry | Configuration file; rooms added and listed through the API, kept in memory; temperature sensor publishes; monitor receives, validates and stores it | FR-01, FR-02, FR-04, FR-10 | Contracts C-01, C-04, C-05, C-07, ADR-0005 | Alice, Bob | After `POST /rooms` for room 101, a valid measurement is returned by `GET /rooms/101/sensors`; a message from an unregistered sensor is logged and discarded |
 | 2 - Second sensor | Humidity sensor and its contract | FR-01, FR-02 | Increment 1, C-02 | Carol | Both values are returned for the room |
 | 3 - Persistence and policies | `RoomRepository` saves `rooms.json` and `policies/<room_id>.json`; policy read and replaced through the API | FR-07, FR-08, FR-09 | Increment 1, C-09, C-10, ADR-0002, ADR-0003, ADR-0004 | Carol | `POST /rooms` without a policy returns `400`; `PUT` with min ≥ max returns `400`; after a restart the rooms and their policies are still there |
 | 4 - Alerts | Evaluation against the policy of the room, active alerts in the API | FR-03, FR-06 | Increments 2-3, C-08 | Bob | With 18..26 °C, 27 °C produces exactly one alert in `GET /rooms/101/alerts`; 25 °C clears it |

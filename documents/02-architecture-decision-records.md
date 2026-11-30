@@ -53,7 +53,7 @@ Which benefits, limitations and costs do we accept?
 
 ## 3. Examples
 
-Four decisions of the Room Monitor, on different parts of the system.
+Five decisions of the Room Monitor, on different parts of the system.
 
 > [!NOTE]
 > This page comes early in the guide, but the decisions below are taken while designing the architecture, the data,
@@ -66,6 +66,7 @@ Four decisions of the Room Monitor, on different parts of the system.
 | [ADR-0002](#adr-0002---rooms-added-with-post-comfort-policy-replaced-with-put) | How rooms and policies are mapped to HTTP methods (HTTP side) | FR-07, FR-09, FR-10, C-04, C-10 |
 | [ADR-0003](#adr-0003---comfort-policy-mandatory-when-a-room-is-added-no-default-policy) | Whether a room can exist without a policy (logic of the Room Monitor) | FR-03, FR-09, C-04 |
 | [ADR-0004](#adr-0004---rooms-registered-through-the-api-and-saved-to-one-file-plus-one-file-per-room) | How rooms are registered and stored (persistence) | FR-08, FR-10, FR-11, CON-04, C-04, C-06 |
+| [ADR-0005](#adr-0005---wildcard-subscriptions-for-all-the-rooms-messages-filtered-by-the-registry) | How the Room Monitor subscribes to the topics (MQTT side) | FR-04, FR-10, FR-11, C-01, C-02, C-03 |
 
 ### ADR-0001 - Silent Sensors Detected by the Monitor, Offline Sensors by the Last Will
 
@@ -194,6 +195,47 @@ change.
 - (+) Messages from sensors that are not registered are rejected (FR-04).
 - (+) If the storage changes (e.g., a database), only `RoomRepository` changes.
 - (-) Two kinds of files must be kept consistent: a room in `rooms.json` without its policy file is an error at start-up.
+
+### ADR-0005 - Wildcard Subscriptions for All the Rooms, Messages Filtered by the Registry
+
+- Status: Accepted
+- Date: 2026-01-16
+- Related: FR-04, FR-10, FR-11, QR-02, C-01, C-02, C-03, ADR-0004; architecture overview, communication matrix
+
+#### Context
+
+One Room Monitor serves all the rooms of the floor, and rooms are added and removed at run time through the API
+(FR-10, FR-11, ADR-0004). The topics contain the room and the sensor (`home/room/<room_id>/sensor/<sensor_id>/...`),
+so the Room Monitor can subscribe in several ways. Whatever the subscription, the messages of sensors that are not
+registered must be discarded and logged (FR-04, FR-11).
+
+#### Alternatives
+
+1. **One subscription per registered room** (`home/room/<room_id>/sensor/+/telemetry` and `.../status`), added at
+   every `POST /rooms` and removed at every `DELETE /rooms/{room_id}`.
+2. **One subscription for everything**: `home/room/+/sensor/#`.
+3. **Two wildcard subscriptions**, one per kind of message: `home/room/+/sensor/+/telemetry` (C-01, C-02) and
+   `home/room/+/sensor/+/status` (C-03), made at every connection; the registry decides which messages are accepted.
+
+#### Decision
+
+Option 3. With option 1 the subscriptions would depend on the state of the rooms: the API handler would have to call
+the MQTT client, every reconnection would have to subscribe again to the current list of rooms, and a missed
+subscribe or unsubscribe would make the system lose or accept the wrong messages. The check of the registry is needed
+anyway (a sensor that is not registered can publish in a registered room), so with option 3 there is **one rule in one
+place**: a message is accepted only if its room and its sensor are registered. Option 2 would also deliver topics that
+are not in any contract (e.g., `.../sensor/temp-01/config`): with one filter per contract, every message received has
+a known format.
+
+#### Consequences
+
+- (+) The subscriptions are fixed and renewed in `on_connect` (QR-02): adding or removing a room does not touch MQTT.
+- (+) Messages of unknown rooms, unknown sensors and removed rooms are discarded by the same check (FR-04, FR-11).
+- (-) The Room Monitor receives and discards the traffic of the rooms that are not registered (acceptable with
+  20 sensors on a local network; to revisit for a whole building).
+- (-) The retained status (C-03) of a sensor is delivered when the Room Monitor connects: if its room is added later,
+  that status has already been discarded. The sensor stays `Unknown` until its first measurement, at most 10 s later
+  (state diagram 2.1).
 
 ---
 

@@ -56,7 +56,8 @@ The sensors **push** their data: they publish on the broker and the Room Monitor
 |---|---|
 | Protocol | MQTT 3.1.1 |
 | Broker | `localhost:1883` (configuration), no TLS and no authentication (OUT-02, ASM-02) |
-| Client identifiers | `room-<room_id>-<sensor_id>` for the sensors, `room-monitor-<room_id>` for the Room Monitor |
+| Client identifiers | `room-<room_id>-<sensor_id>` for the sensors, `room-monitor` for the Room Monitor (one instance for all the rooms) |
+| Subscriptions (ADR-0005) | The Room Monitor subscribes to all the rooms with one filter per kind of message (see *Topics*); the messages of rooms and sensors that are not registered are discarded and logged (FR-04) |
 | Session | Clean session; keep alive 30 s |
 | Reconnection (QR-02) | Automatic, waiting at most 8 s between two attempts. The subscriptions are renewed in the connection callback (`on_connect`) at every connection |
 | Content type | Telemetry `application/senml+json` (SenML+JSON, RFC 8428); status `application/json`; UTF-8. MQTT 3.1.1 has no field for the content type in the message, so it is fixed **per topic** by the contract (MQTT 5 can also carry it as a message property) |
@@ -66,8 +67,8 @@ The sensors **push** their data: they publish on the broker and the Room Monitor
 
 | Topic | Contracts | Publisher | Subscriber |
 |---|---|---|---|
-| `home/room/<room_id>/sensor/<sensor_id>/telemetry` | C-01, C-02 | The sensor | Room Monitor (`home/room/<room_id>/sensor/+/telemetry`) |
-| `home/room/<room_id>/sensor/<sensor_id>/status` | C-03 | The sensor (and the broker, for the Last Will) | Room Monitor (`home/room/<room_id>/sensor/+/status`) |
+| `home/room/<room_id>/sensor/<sensor_id>/telemetry` | C-01, C-02 | The sensor | Room Monitor (`home/room/+/sensor/+/telemetry`) |
+| `home/room/<room_id>/sensor/<sensor_id>/status` | C-03 | The sensor (and the broker, for the Last Will) | Room Monitor (`home/room/+/sensor/+/status`) |
 
 **Delivery guarantees:**
 
@@ -132,7 +133,7 @@ Payload:      [{"bn": "urn:dev:sensor:temp-01:", "bt": 1764000000.0, "n": "tempe
 | `v` (value) | `21.5` | number | `Cel` | yes | `value` | -40..85 |
 
 **Invalid input:** not JSON, not a SenML array, missing field, wrong name or unit, value out of range, `sensor_id`
-different from the topic, sensor not registered in that room or registered for another kind (FR-10, FR-11). The message is discarded and a warning is logged (FR-04); the state of the sensor does not
+different from the topic, room not registered, sensor not registered in that room or registered for another kind (FR-10, FR-11). The message is discarded and a warning is logged (FR-04); the state of the sensor does not
 change.
 
 ### 1.4 C-02 - Humidity Telemetry
@@ -212,7 +213,7 @@ disconnection. The `online` message is needed also after a **restart of the brok
 published, and the sensor declares itself again when it reconnects. The effect of these messages on the state of a
 sensor is described by the [state diagram and its transition table](06-sequence-and-state-diagrams.md#2-state-diagrams).
 
-**Invalid input:** not JSON, missing `status`, unknown value, sensor not registered in that room (FR-10, FR-11).
+**Invalid input:** not JSON, missing `status`, unknown value, room not registered, sensor not registered in that room (FR-10, FR-11).
 The message is discarded and logged (FR-04).
 
 ---
