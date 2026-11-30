@@ -137,6 +137,186 @@ The same concept (e.g., *Measurement*) often appears in both: as an entity in th
 | Methods without parameters and return types | `evaluate(measurement: Measurement) Alert` |
 | Names that do not exist in the code | Update the diagram when the code changes |
 
+## 6. A Complete Example: from the Diagram to the Code
+
+A very small IoT example, focused on **inheritance**: every device has an identifier, a name and a connection state;
+a **sensor** is a device that also measures a value; an **actuator** is a device that can also be turned on and off.
+Each level **adds attributes and methods**, and some methods are **redefined** (overridden) to add information.
+
+```mermaid
+classDiagram
+    class Device {
+        +device_id: str
+        +name: str
+        +online: bool
+        +connect() None
+        +disconnect() None
+        +describe() str
+    }
+    class Sensor {
+        <<abstract>>
+        +unit: str
+        +last_value: float
+        +read()* float
+        +describe() str
+    }
+    class TemperatureSensor {
+        +min_value: float
+        +max_value: float
+        +read() float
+    }
+    class Actuator {
+        +is_on: bool
+        +turn_on() None
+        +turn_off() None
+        +describe() str
+    }
+    class SmartLamp {
+        +brightness: int
+        +set_brightness(level: int) None
+        +describe() str
+    }
+
+    Device <|-- Sensor
+    Device <|-- Actuator
+    Sensor <|-- TemperatureSensor
+    Actuator <|-- SmartLamp
+```
+
+How to read it:
+
+| In the diagram | Meaning | In the code |
+|---|---|---|
+| `Device <\|-- Sensor` | A `Sensor` **is a** `Device`: it has everything a device has | `class Sensor(Device, ABC):` |
+| Attributes listed only in `Sensor` (`unit`, `last_value`) | Each subclass **adds** its own attributes; the inherited ones are not repeated | `super().__init__(device_id, name)`, then `self.unit = unit` |
+| `<<abstract>>` and `read()*` | `Sensor` cannot be created: each concrete sensor must define how it reads | `@abstractmethod def read(self) -> float` |
+| `read()` repeated in `TemperatureSensor` | The concrete class **implements** the abstract method | `def read(self) -> float:` with the simulated measurement |
+| `describe()` repeated in a subclass | The method is **overridden**: the subclass extends the inherited behavior | `return f"{super().describe()} - ..."` |
+| `set_brightness(level: int)` only in `SmartLamp` | A **new** method, available only from this class down | It also calls the inherited `turn_on()` / `turn_off()` |
+
+The complete code (plain classes, type hints everywhere, runnable with `python devices.py`):
+
+```python
+import random
+from abc import ABC, abstractmethod
+
+
+class Device:
+    """ Any device of the system: it has an identifier, a name and can be online or offline """
+
+    def __init__(self, device_id: str, name: str) -> None:
+        self.device_id: str = device_id
+        self.name: str = name
+        self.online: bool = False
+
+    def connect(self) -> None:
+        self.online = True
+
+    def disconnect(self) -> None:
+        self.online = False
+
+    def describe(self) -> str:
+        state: str = "online" if self.online else "offline"
+        return f"{self.device_id} ({self.name}) - {state}"
+
+
+class Sensor(Device, ABC):
+    """ A device that measures a quantity: adds the unit and the last measured value (abstract) """
+
+    def __init__(self, device_id: str, name: str, unit: str) -> None:
+        super().__init__(device_id, name)
+        self.unit: str = unit
+        self.last_value: float | None = None
+
+    @abstractmethod
+    def read(self) -> float:
+        """ Each kind of sensor reads its value in its own way """
+
+    def describe(self) -> str:
+        value: str = "no value yet" if self.last_value is None else f"{self.last_value:.1f} {self.unit}"
+        return f"{super().describe()} - last value: {value}"
+
+
+class TemperatureSensor(Sensor):
+    """ A sensor that measures the temperature, inside a valid range """
+
+    def __init__(self, device_id: str, name: str, min_value: float, max_value: float) -> None:
+        super().__init__(device_id, name, "Cel")
+        self.min_value: float = min_value
+        self.max_value: float = max_value
+
+    def read(self) -> float:
+        self.last_value = random.uniform(self.min_value, self.max_value)  # simulated measurement
+        return self.last_value
+
+
+class Actuator(Device):
+    """ A device that acts on the environment: adds an on/off state """
+
+    def __init__(self, device_id: str, name: str) -> None:
+        super().__init__(device_id, name)
+        self.is_on: bool = False
+
+    def turn_on(self) -> None:
+        self.is_on = True
+
+    def turn_off(self) -> None:
+        self.is_on = False
+
+    def describe(self) -> str:
+        state: str = "ON" if self.is_on else "OFF"
+        return f"{super().describe()} - {state}"
+
+
+class SmartLamp(Actuator):
+    """ An actuator with a brightness level, from 0 to 100 % """
+
+    def __init__(self, device_id: str, name: str) -> None:
+        super().__init__(device_id, name)
+        self.brightness: int = 0
+
+    def set_brightness(self, level: int) -> None:
+        if not 0 <= level <= 100:
+            raise ValueError("The brightness must be between 0 and 100")
+        self.brightness = level
+        if level > 0:
+            self.turn_on()
+        else:
+            self.turn_off()
+
+    def describe(self) -> str:
+        return f"{super().describe()} - brightness {self.brightness} %"
+
+
+def main() -> None:
+    sensor: TemperatureSensor = TemperatureSensor("temp-01", "Office temperature", 18.0, 26.0)
+    lamp: SmartLamp = SmartLamp("lamp-01", "Office lamp")
+    devices: list[Device] = [sensor, lamp]
+
+    for device in devices:
+        device.connect()
+    sensor.read()
+    lamp.set_brightness(70)
+
+    for device in devices:
+        print(device.describe())  # the same call, a different behavior for each class
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Output of one run (the temperature is simulated, so it changes at every run):
+
+```text
+temp-01 (Office temperature) - online - last value: 20.5 Cel
+lamp-01 (Office lamp) - online - ON - brightness 70 %
+```
+
+The last loop of `main` calls `describe()` on a list of `Device`: each object answers with **its own** version of the
+method. This is **polymorphism**, and it is the reason why the diagram shows `describe()` again in the subclasses that
+redefine it.
+
 ## References
 
 - Mermaid, *Class Diagrams* - [https://mermaid.js.org/syntax/classDiagram.html](https://mermaid.js.org/syntax/classDiagram.html)
