@@ -52,7 +52,8 @@ class Measurement:
 ```
 
 **Stereotypes** (`<<...>>`) add a category to a class: `<<interface>>`, `<<abstract>>`, `<<enumeration>>`, or a
-project-specific one such as `<<DTO>>`. Generic types are written with `~`: `list~Measurement~` is `list[Measurement]`.
+project-specific one such as `<<DTO>>`. A class that comes from an external library, drawn only because
+a class of the project extends it, is marked `<<external library>>`, and the library is named in the text. Generic types are written with `~`: `list~Measurement~` is `list[Measurement]`.
 
 ```mermaid
 classDiagram
@@ -71,10 +72,10 @@ classDiagram
 
 | Relationship | Mermaid | Meaning | Example |
 |---|---|---|---|
-| Association | `A --> B` | A **knows** B and uses it over time (usually an attribute) | `RoomMonitor --> SensorRegistry` |
-| Dependency | `A ..> B` | A **uses** B temporarily (parameter, local variable, creates it) | `MeasurementMapper ..> Measurement : creates` |
-| Aggregation | `A o-- B` | A **groups** B, but B can exist without A | `SensorRegistry o-- Measurement` |
-| Composition | `A *-- B` | A **owns** B: B is created with A and dies with A | `Room *-- Sensor` |
+| Association | `A --> B` | A **knows** B and uses it over time: B is an attribute of A, named on the arrow | `RoomMonitor --> SensorRegistry : sensors` |
+| Dependency | `A ..> B` | A **uses** B temporarily (parameter, local variable, class method, creates it) | `RoomMonitor ..> SenmlCodec : decodes with` |
+| Aggregation | `A o-- B` | A **groups** B, but B can exist without A | Rarely needed: a plain association says the same, and this guide does not use it |
+| Composition | `A *-- B` | A **owns** B: B belongs only to A, is created with A and dies with A | `Room *-- Sensor : sensors` |
 | Inheritance | `A <\|-- B` | B **is a** A (subclass) | `Sensor <\|-- TemperatureSensor` |
 | Realization | `A <\|.. B` | B **implements** the interface A | `MeasurementSource <\|.. RandomSource` |
 
@@ -93,20 +94,49 @@ classDiagram
     }
     class Room {
         +room_id: str
-        +sensors: list~Sensor~
     }
     class RoomMonitor
     class SensorRegistry
 
     Sensor <|-- TemperatureSensor
     Sensor <|-- HumiditySensor
-    Room "1" *-- "1..*" Sensor : contains
-    RoomMonitor "1" --> "1" SensorRegistry : stores in
+    Room "1" *-- "1..*" Sensor : sensors
+    RoomMonitor "1" --> "1" SensorRegistry : sensors
 ```
 
 **Multiplicity** is written in quotes at the ends of the line: `"1"`, `"0..1"`, `"0..*"` (zero or more), `"1..*"`
 (one or more). `Room "1" *-- "1..*" Sensor` reads: *a room contains one or more sensors; each sensor belongs to one
-room*. A **label** after `:` says what the relationship means.
+room*. The **label** after `:` is the name of the attribute that holds the other object (`sensors`); on a dependency
+it says what the use is (`decodes with`).
+
+### 2.1 Attribute or Association?
+
+The same field of a class could be written in the box or drawn as an arrow. Choose one rule and keep it:
+
+- **values** (`str`, `float`, enumerations, data classes) are **attributes**, inside the box;
+- the **objects** that a class works with are **associations**, with the name of the attribute on the arrow;
+- a **composition** (◆) when the other object belongs only to this class and lives as long as it; a **plain arrow**
+  when it is shared, or belongs to someone else;
+- each attribute appears **once**: never both in the box and on an arrow.
+
+```python
+class RoomMonitor:
+
+    def __init__(self, sensors: SensorRegistry, silent_timeout_s: float) -> None:
+        self.sensors: SensorRegistry = sensors          # an object, shared: plain arrow "sensors"
+        self.silent_timeout_s: float = silent_timeout_s  # a value: attribute in the box
+```
+
+```mermaid
+classDiagram
+    class RoomMonitor {
+        +silent_timeout_s: float
+    }
+    class SensorRegistry
+    RoomMonitor --> "1" SensorRegistry : sensors
+```
+
+With the rule, the diagram answers a question that the code hides: who **owns** each object, and who only uses it.
 
 ## 3. How Much Detail?
 
@@ -124,7 +154,7 @@ A class diagram is a communication tool, not a copy of the code:
 | Describes | Data and their relationships | Software structure: data **and** behavior |
 | Contains methods | No | Yes |
 | Typical relationships | 1-1, 1-N, N-M with keys | Association, composition, inheritance, dependency |
-| Used in | [Data Model](../documents/04-data-model.md) | [UML Class Diagrams](../documents/05-uml-class-diagrams.md) |
+| Used in | [Data Model](../documents/05-data-model.md) | [UML Class Diagrams](../documents/06-uml-class-diagrams.md) |
 
 The same concept (e.g., *Measurement*) often appears in both: as an entity in the data model and as a class in the code.
 
@@ -133,6 +163,8 @@ The same concept (e.g., *Measurement*) often appears in both: as an entity in th
 | Mistake | Better |
 |---|---|
 | Every arrow is a plain association | Choose the relationship that says something (composition, dependency, ...) |
+| The same attribute in the box and on an arrow | Once: values in the box, objects on the arrows |
+| A verb on an association (`stores in`) | The name of the attribute (`sensors`) |
 | Missing multiplicities on important relationships | `"1" *-- "1..*"` |
 | Methods without parameters and return types | `evaluate(measurement: Measurement) Alert` |
 | Names that do not exist in the code | Update the diagram when the code changes |

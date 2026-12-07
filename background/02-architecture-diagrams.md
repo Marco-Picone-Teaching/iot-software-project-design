@@ -69,9 +69,9 @@ flowchart LR
         direction TB
         G["MQTT glue"] --> L["Monitoring logic"]
     end
-    T -->|"C-01 temperature"| B
-    H -->|"C-02 humidity"| B
-    B -->|"C-01, C-02"| G
+    T -->|"temperature"| B
+    H -->|"humidity"| B
+    B -->|"temperature, humidity"| G
 ```
 
 The diagram above is an **architecture overview** (the running parts and the flows) combined with a **component view**

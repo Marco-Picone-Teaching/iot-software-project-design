@@ -7,7 +7,7 @@ decisions and an implementation plan.
 The approach is described through general **guidelines**, with a deliberately small running example that shows what
 each document looks like: a [project specification](03-running-example.md) asks for a **Room Monitor** that collects the
 measurements of two sensors over MQTT and offers an **HTTP API** to an existing platform. A complete application of the guidelines to an IoT system, with
-its design and its implementation, is available in the separate project *IoT Software Design Playground*.
+its design and its implementation, is available in the separate project *IoT Software Project Design Playground*.
 
 > **What this guide is (and is not)**
 >
@@ -41,9 +41,9 @@ flowchart LR
 | Step | Content | Where |
 |---|---|---|
 | 1 | **Principles**: why and how to structure the work, the iterative workflow, traceability | [`01-principles.md`](01-principles.md) |
-| 2 | **Background**: simplified introductions to drawing tools (draw.io, Mermaid), architecture, ER and UML diagrams, flowcharts, data models and DTOs. Read *Drawing Diagrams* first, skim the others, and come back to them from the *"New to the notation?"* boxes of the project documents | [`background/`](background/README.md) |
-| 3 | **Running example**: the project specification of the Room Monitor, with its open questions, used by all the examples | [`03-running-example.md`](03-running-example.md) |
-| 4 | **Project documents**: structure, document types, consistency rules; one page per document type with a minimal Room example | [`04-project-documents.md`](04-project-documents.md), [`documents/`](documents) |
+| 2 | **Background**: simplified introductions to drawing tools (draw.io, Mermaid), architecture, ER and UML diagrams, flowcharts, data models and DTOs, REST resources. Read *Drawing Diagrams* first, skim the others, and come back to them from the *"New to the notation?"* boxes of the project documents | [`background/`](background/README.md) |
+| 3 | **Running example**: the project specification of the Room Monitor, used by all the examples | [`03-running-example.md`](03-running-example.md) |
+| 4 | **Project documents**: structure, document types, consistency rules; one page per document type (from the open questions to the implementation plan) with a minimal Room example | [`04-project-documents.md`](04-project-documents.md), [`documents/`](documents) |
 
 
 ## Repository Structure

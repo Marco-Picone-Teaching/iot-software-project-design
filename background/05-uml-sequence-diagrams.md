@@ -81,7 +81,7 @@ sequenceDiagram
 
 | Level | Participants | Must agree with |
 |---|---|---|
-| System interaction | Processes, devices, broker, external systems | The [contracts](../documents/07-communication-contracts.md) (topics, endpoints, payloads) |
+| System interaction | Processes, devices, broker, external systems | The [contracts](../documents/08-communication-contracts.md) (topics, endpoints, payloads) |
 | Internal interaction | Objects of one component (`RoomMonitor`, `SensorRegistry`, ...) | The [class diagram](04-uml-class-diagrams.md) (method names and parameters) |
 
 Internal example: the messages are **method calls** and the replies are **return values**.
@@ -89,10 +89,10 @@ Internal example: the messages are **method calls** and the replies are **return
 ```mermaid
 sequenceDiagram
     participant R as RoomMonitor
-    participant P as MeasurementMapper
+    participant P as SenmlCodec
     participant S as SensorRegistry
 
-    R->>P: from_senml(payload, sensor_id)
+    R->>P: decode(payload, sensor_id)
     P-->>R: measurement
     R->>S: update(measurement)
 ```

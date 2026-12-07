@@ -1,13 +1,13 @@
 # Data Model
 
-[← Architecture and Components](03-architecture-and-components.md) · [↑ Project documents](../04-project-documents.md) · [UML Class Diagrams →](05-uml-class-diagrams.md)
+[← Architecture and Components](04-architecture-and-components.md) · [↑ Project documents](../04-project-documents.md) · [UML Class Diagrams →](06-uml-class-diagrams.md)
 
 > Examples use the [Room running example](../03-running-example.md): a Temperature Sensor and a Humidity Sensor
 > publishing SenML over MQTT, and a Room Monitor offering an HTTP API to the Building Management Platform.
 
 > **New to the notation?** Read the background guides on [Entity-Relationship Diagrams](../background/03-er-diagrams.md) and [Data Models and DTOs](../background/08-data-models-and-dtos.md) first.
 
-**Document:** data model section of `design/02-design.md` - **Answers:** *which data does the system handle, and who
+**Document:** `design/v1/05-data-model.md` (DM) - **Answers:** *which data does the system handle, and who
 owns them?*
 
 The data model describes the information independently of the classes that process it. It has two complementary
@@ -36,7 +36,7 @@ Distinguish:
 
 - **domain data**: the state kept by the components (e.g., the registered rooms, their comfort policies, the latest
   value of each sensor, the active alerts);
-- **exchanged data**: the data transmitted between components, defined as DTOs in the contracts ([Communication Contracts](07-communication-contracts.md));
+- **exchanged data**: the data transmitted between components, defined as DTOs in the contracts ([Communication Contracts](08-communication-contracts.md));
 - **configuration and static data**: values read at start-up (broker address, HTTP port, data directory).
 
 The two examples below describe the **same data** of the Room Monitor: first with the data dictionary only, then with
@@ -58,7 +58,7 @@ an ER diagram added. Comparing them shows what the diagram adds.
 | `sensor_id` | string | - | `A-Z a-z 0-9 -`, unique in the system | yes | Identifier, also used in the topic |
 | `room_id` | string | - | Registered room; at least one sensor per room | yes | Room where the sensor is installed |
 | `kind` | enum | - | `temperature`, `humidity` | yes | Measured quantity |
-| `status` | enum | - | `unknown` (just registered), `online`, `offline` (from C-03), `silent` (no data for 30 s) | yes | Availability as seen by the monitor |
+| `status` | enum | - | `unknown` (just registered), `online`, `offline` (disconnected), `silent` (no data for 30 s) | yes | Availability as seen by the monitor |
 
 *Measurement*
 
@@ -160,7 +160,7 @@ data dictionary and never replaces it:
 | | Data dictionary | ER diagram |
 |---|---|---|
 | Shows | Every attribute: type, unit, values, meaning, owner | The entities, their keys and their relationships with multiplicities |
-| Best for | Writing the code, the validation and the DTOs | Understanding and discussing the structure of the data |
+| Best for | Writing the data classes, the DTOs and the validation | Understanding and discussing the structure of the data |
 | When | Always | When there are relationships between entities, or persisted data (see the table above) |
 
 ## Files Read and Written by the Room Monitor
@@ -209,4 +209,4 @@ the list of the registered rooms with their sensors.
 
 ---
 
-[← Architecture and Components](03-architecture-and-components.md) · [↑ Project documents](../04-project-documents.md) · [UML Class Diagrams →](05-uml-class-diagrams.md)
+[← Architecture and Components](04-architecture-and-components.md) · [↑ Project documents](../04-project-documents.md) · [UML Class Diagrams →](06-uml-class-diagrams.md)

@@ -1,6 +1,6 @@
 # Running Example - Project Specification
 
-[← Background](background/README.md) · [↑ README](README.md) · [Project documents →](04-project-documents.md)
+[← Background](background/README.md) · [↑ README](README.md) · [Open Questions and Answers →](documents/01-open-questions-and-answers.md)
 
 All the pages of the guide use the same small IoT system as running example. This page plays the role of the
 **project specification**: the document that describes the need and starts the project, before any requirement or
@@ -8,7 +8,8 @@ design has been written.
 
 Like most real specifications, it describes the need from the point of view of who asks for the system: it is clear on
 the goals, partly informal and it leaves some points open. Turning it into precise and verifiable requirements is the
-first job of the team: the [Requirements](documents/01-requirements.md#from-the-project-specification-to-the-requirements)
+first job of the team: the points that are not clear become [open questions](documents/01-open-questions-and-answers.md),
+answered by the stakeholders, and the [Requirements](documents/02-requirements.md#from-the-project-specification-to-the-requirements)
 page shows how each statement below becomes a requirement, a constraint, an assumption or an exclusion.
 The examples of the guide focus on **one room** with a **Temperature Sensor** and a **Humidity Sensor**, which is
 enough to show what each document looks like.
@@ -128,42 +129,6 @@ flowchart LR
 - The documentation of the system and, in particular, of the API that the Building Management Platform must call.
 - The instructions to install, configure and run it.
 
-### 8. Open Questions
-
-The following points are deliberately left open by this specification and must be agreed during the definition of the
-requirements:
-
-| ID | Open question | Why it is still open |
-|---|---|---|
-| OQ-01 | What does *"almost real time"* mean, in seconds, and under which load? | It is a trade-off between cost and benefit that needs a technical estimate |
-| OQ-02 | After how long is a sensor considered *"not working"*? | It depends on the period of the sensors and on how many missed measurements are tolerated |
-| OQ-03 | What is a *"wrong"* measurement? | It depends on the data format and on the physical range of the sensors |
-| OQ-04 | How are the rooms that are too hot or too cold *"signaled"* without a user interface? | It depends on how the API is designed |
-| OQ-05 | How are the sensors of a room registered, and what happens to the data of a room that is removed? | The specification says that rooms are added and removed, but not how their sensors are declared, nor what is kept after a removal |
-| OQ-06 | Are the comfort limits the same for the whole floor, or can each room have its own? | Different rooms may have different uses (offices, meeting rooms, server room), but one set of limits would be simpler |
-| OQ-07 | Can a room exist without comfort limits, for example right after it is added? Should typical limits be used when none are given? | Typical limits are known (Section 4), but each building manager may choose different ones |
-
 ---
 
-## Why a Specification Has Open Questions
-
-It may seem that a good specification should define everything from the start. In practice it does not, and should
-not try to:
-
-- **it is written by who has the need, not by who builds the system**: the building managers know what "comfortable"
-  means, but not how often a sensor can fail to publish before it is worth worrying;
-- **some answers depend on technical choices that have not been made yet**: the time after which a sensor is "not
-  working" depends on its publishing period and on the protocol; *"almost real time"* is a number only once the cost
-  of each option is known;
-- **fixing every detail too early is expensive and often wrong**: details decided before understanding the problem
-  are likely to change, and every change costs a discussion.
-
-For these reasons, making the expectations precise is the purpose of the **requirements definition** (see
-[Principles](01-principles.md)): the team reads the specification, lists what is ambiguous or missing, **asks the
-stakeholders instead of guessing**, and writes the agreed answers as requirements with an identifier. Writing the open
-questions down, as in Section 8, makes this work visible and traceable: each question will be closed by one or more
-requirements, and its identifier will be cited where the answer is written.
-
----
-
-[← Background](background/README.md) · [↑ README](README.md) · [Project documents →](04-project-documents.md)
+[← Background](background/README.md) · [↑ README](README.md) · [Open Questions and Answers →](documents/01-open-questions-and-answers.md)

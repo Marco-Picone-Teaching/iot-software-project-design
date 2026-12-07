@@ -1,13 +1,13 @@
 # Sequence (and State) Diagrams
 
-[← UML Class Diagrams](05-uml-class-diagrams.md) · [↑ Project documents](../04-project-documents.md) · [Communication Contracts →](07-communication-contracts.md)
+[← UML Class Diagrams](06-uml-class-diagrams.md) · [↑ Project documents](../04-project-documents.md) · [Communication Contracts →](08-communication-contracts.md)
 
 > Examples use the [Room running example](../03-running-example.md): a Temperature Sensor and a Humidity Sensor
 > publishing SenML over MQTT, and a Room Monitor offering an HTTP API to the Building Management Platform.
 
 > **New to the notation?** Read the background guides on [UML Sequence Diagrams](../background/05-uml-sequence-diagrams.md), [UML State Diagrams](../background/06-uml-state-diagrams.md) and [Flowcharts](../background/07-flowcharts.md) first.
 
-**Document:** interaction section of `design/02-design.md` - **Answers:** *how do the parts collaborate over time in a
+**Document:** interaction sections of `design/v1/07-software-design.md` (SWD) - **Answers:** *how do the parts collaborate over time in a
 scenario?*
 
 The behavior of the system is described with three complementary kinds of diagrams. Each one answers a different
@@ -33,7 +33,7 @@ For each sequence, identify the related requirements, the initial conditions, th
 final observable outcome. Include **at least one meaningful failure flow** (invalid input, unavailable device), in a
 separate diagram or in an `alt` branch.
 
-Each system interaction below refers to the [communication contracts](07-communication-contracts.md) it uses: the
+Each system interaction below refers to the [communication contracts](08-communication-contracts.md) it uses: the
 topics, the endpoints, the status codes and the error codes in the diagrams are the same as in the contracts.
 
 | Section | Scenario | Contracts |
@@ -63,15 +63,15 @@ sequenceDiagram
     participant M as Room Monitor
 
     Note over M: temperature policy of room 101: 18..26 °C
-    T->>B: PUBLISH home/room/101/sensor/temp-01/telemetry<br/>C-01, QoS 0, SenML 27.0 Cel
+    T->>B: PUBLISH home/room/101/sensor/temp-01/telemetry<br/>QoS 0, SenML 27.0 Cel
     B->>M: same message
     alt valid measurement
-        Note over M: latest value updated (FR-02)
+        Note over M: latest value updated
         opt value outside the policy and no active alert
-            Note over M: alert "out_of_range" raised (FR-03)
+            Note over M: alert "out_of_range" raised
         end
-    else invalid measurement (see C-01, invalid input)
-        Note over M: warning logged, message discarded (FR-04)
+    else invalid measurement
+        Note over M: warning logged, message discarded
     end
 ```
 
@@ -92,7 +92,7 @@ sequenceDiagram
     participant M as Room Monitor
 
     T->>B: CONNECT (Last Will: status "offline", QoS 1, retained)
-    T->>B: PUBLISH .../sensor/temp-01/status {"status": "online"}<br/>C-03, QoS 1, retained
+    T->>B: PUBLISH .../sensor/temp-01/status {"status": "online"}<br/>QoS 1, retained
     B->>M: status "online"
     Note over M: temp-01: Online
 
@@ -127,7 +127,7 @@ sequenceDiagram
     participant M as Room Monitor
     participant F as Data files
 
-    P->>+M: POST /rooms (C-04)<br/>{101, sensors temp-01 hum-01, comfort_policy}
+    P->>+M: POST /rooms<br/>{101, sensors temp-01 hum-01, comfort_policy}
     alt valid room, not registered, sensors not in use
         M->>F: write rooms.json and policies/101.json
         alt files written
@@ -163,13 +163,13 @@ sequenceDiagram
     participant P as Building Management Platform
     participant M as Room Monitor
 
-    P->>+M: GET /rooms (C-05)
+    P->>+M: GET /rooms
     M-->>-P: 200 OK [room 101 with its sensors and policy]
 
-    P->>+M: GET /rooms/101/sensors (C-07)
+    P->>+M: GET /rooms/101/sensors
     M-->>-P: 200 OK [temp-01 online 27.0 Cel, hum-01 silent 45.0 %RH]
 
-    P->>+M: GET /rooms/101/alerts (C-08)
+    P->>+M: GET /rooms/101/alerts
     M-->>-P: 200 OK [temp-01 out_of_range, hum-01 silent]
 
     P->>+M: GET /rooms/999/sensors
@@ -191,10 +191,10 @@ sequenceDiagram
     participant M as Room Monitor
     participant F as Data files
 
-    P->>+M: GET /rooms/101/comfort-policy (C-09)
+    P->>+M: GET /rooms/101/comfort-policy
     M-->>-P: 200 OK {temperature 18..26 Cel, humidity 30..60 %RH}
 
-    P->>+M: PUT /rooms/101/comfort-policy (C-10)<br/>{temperature 18..24 Cel, humidity 30..60 %RH}
+    P->>+M: PUT /rooms/101/comfort-policy<br/>{temperature 18..24 Cel, humidity 30..60 %RH}
     alt valid policy, room registered
         M->>F: write policies/101.json
         alt file written
@@ -227,7 +227,7 @@ sequenceDiagram
     participant F as Data files
     participant T as Temperature Sensor
 
-    P->>+M: DELETE /rooms/101 (C-06)
+    P->>+M: DELETE /rooms/101
     alt room registered
         M->>F: rewrite rooms.json, delete policies/101.json
         alt files written
@@ -241,23 +241,23 @@ sequenceDiagram
     end
 
     T->>M: PUBLISH .../sensor/temp-01/telemetry (via the broker)
-    Note over M: sensor not registered: warning logged, message discarded (FR-04)
+    Note over M: sensor not registered: warning logged, message discarded
 ```
 
 ### 1.7 Internal Interaction: the Room Monitor Handles a Measurement
 
 The same scenario of Section 1.1, seen **inside** the Room Monitor: the participants are the classes of the
-[class diagram](05-uml-class-diagrams.md) and the messages are their method calls, with the same names and parameters.
+[class diagram](06-uml-class-diagrams.md) and the messages are their method calls, with the same names and parameters.
 
 ```mermaid
 sequenceDiagram
     participant R as RoomMonitor
-    participant P as MeasurementMapper
+    participant P as SenmlCodec
     participant S as SensorRegistry
     participant C as ComfortEvaluator
     participant A as AlertRegistry
 
-    R->>P: from_senml(payload, sensor_id)
+    R->>P: decode(payload, sensor_id)
     P-->>R: measurement (or ValueError)
     R->>S: update(measurement)
     R->>C: evaluate(room_id, measurement)
@@ -348,4 +348,4 @@ flowchart TB
 
 ---
 
-[← UML Class Diagrams](05-uml-class-diagrams.md) · [↑ Project documents](../04-project-documents.md) · [Communication Contracts →](07-communication-contracts.md)
+[← UML Class Diagrams](06-uml-class-diagrams.md) · [↑ Project documents](../04-project-documents.md) · [Communication Contracts →](08-communication-contracts.md)

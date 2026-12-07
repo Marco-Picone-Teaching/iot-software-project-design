@@ -91,7 +91,7 @@ The table is a useful check of the diagram, because every cell must be filled wi
 transition: the event is ignored and the state does not change"* (a deliberate choice), while a **?** is a case nobody
 has decided yet. For example: what happens if a *Silent* sensor sends `status "offline"`, or if an *Offline* sensor
 starts publishing again? In a diagram these cases are simply missing arrows, easy to overlook; in a table they are
-empty cells. The diagram in the [Sequence (and State) Diagrams](../documents/06-sequence-and-state-diagrams.md) page
+empty cells. The diagram in the [Sequence (and State) Diagrams](../documents/07-sequence-and-state-diagrams.md) page
 shows how the Room example resolves them.
 
 UML state diagrams **extend** the classical FSM with the elements of the *statecharts* introduced by D. Harel:

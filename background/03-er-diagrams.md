@@ -4,7 +4,7 @@
 
 An **Entity-Relationship (ER) diagram** describes the **data** of a system: which things are stored or exchanged
 (*entities*), which properties they have (*attributes*) and how they are connected (*relationships*). It says nothing
-about code, methods or protocols: it is part of the [data model](../documents/04-data-model.md).
+about code, methods or protocols: it is part of the [data model](../documents/05-data-model.md).
 
 An ER diagram is **not always required**: it pays off when there are several related entities, when data are stored
 persistently, or when the relationships are not obvious. For a few independent values, the data dictionary (Section 5)

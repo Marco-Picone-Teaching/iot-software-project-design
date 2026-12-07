@@ -5,10 +5,10 @@ how they are organized, when each one is started, how they relate to each other 
 Each type of document is then described in a **dedicated page**, with its purpose, its content and a minimal example.
 
 The complete application of every document to a richer IoT system, with design and implementation, is available in the
-separate project *IoT Software Design Playground*.
+separate project *IoT Software Project Design Playground*.
 
 The tools, diagrams and concepts used in the pages (drawing tools and Mermaid, architecture diagrams, ER diagrams, UML class, sequence and state diagrams, flowcharts,
-data models and DTOs) are introduced in simplified form in the [background guides](background).
+data models and DTOs, REST resources) are introduced in simplified form in the [background guides](background).
 
 ## Running Example - Room
 
@@ -37,65 +37,73 @@ IDEs.
 
 ```
 my-project/
-├── README.md                          # project, team, how to run, how to navigate the docs
+├── README.md                                # project, team, how to run, how to navigate the docs
+├── pyproject.toml
+├── config.json
 ├── design/
-│   ├── 01-requirements.md
-│   ├── 02-design.md                   # architecture, components, data model, classes, interactions
-│   ├── 03-contracts.md                # protocol specifications, DTOs, messages or endpoints
-│   ├── adr/
-│   │   ├── ADR-0001-<short-title>.md
-│   │   └── ADR-0002-<short-title>.md
-│   └── 04-implementation-plan.md
-└── implementation/
-    └── <project-name>/                # code (src/)
+│   └── v1/                                  # first version of the design
+│       ├── 00-project-specification.md      # SPEC
+│       ├── 01-open-questions-and-answers.md # OQ
+│       ├── 02-requirements.md               # REQ
+│       ├── 03-adr-definition.md             # ADRD
+│       ├── adr/
+│       │   ├── ADR-0001.md
+│       │   └── ADR-0002.md
+│       ├── 04-architecture.md               # ARCH
+│       ├── 05-data-model.md                 # DM
+│       ├── 06-contracts.md                  # CTR
+│       ├── 07-software-design.md            # SWD
+│       └── 08-implementation-plan.md        # PLAN
+└── src/
+    └── <package>/                           # code
 ```
 
-| Project file | Started during | Purpose |
-|---|---|---|
-| `README.md` | Project setup | Explain the project, team, execution instructions and documentation navigation |
-| `design/01-requirements.md` | Requirements definition | Define expected behavior, qualities, scope and constraints |
-| `design/02-design.md` | Design | Describe the architecture, components, data model, UML classes and interactions |
-| `design/03-contracts.md` | Design | Specify protocol parameters, DTOs, communication interfaces and message formats |
-| `design/adr/` | Design decisions | Preserve significant choices, alternatives and consequences |
-| `design/04-implementation-plan.md` | Design and planning | Organize increments, dependencies, ownership and completion criteria |
+The numbering gives the reading order: each document refers only to the documents **before** it. It does not imply
+that each document must be finished before the next one is started: a document written later often shows that an
+earlier one must be corrected.
 
-The numbering provides a reading order. It does not imply that each document must be finished before the next one is
-started.
+Every section of a document is **numbered**, and a reference is the acronym of the document followed by the number of
+the section: `REQ.7.3` is section 7.3 of the requirements, `SPEC.3` is section 3 of the project specification.
+Requirements, contracts and decisions also have their own identifiers (`FR-04`, `C-07`, `ADR-0002`), which stay the
+same when the sections are reorganized.
 
 ```mermaid
 flowchart LR
-    REQ["01 Requirements"] --> DES["02 Design"]
-    DES <--> CON["03 Contracts"]
-    DES <--> ADR["ADRs"]
-    CON <--> ADR
-    DES --> PLAN["04 Implementation<br/>plan"]
-    CON --> PLAN
+    SPEC["00 SPEC"] --> OQ["01 OQ"] --> REQ["02 REQ"] --> ADRD["03 ADRD<br/>and ADRs"]
+    ADRD --> ARCH["04 ARCH"] --> DM["05 DM"] --> CTR["06 CTR"] --> SWD["07 SWD"] --> PLAN["08 PLAN"]
 ```
 
 ## Document Types
 
-Each page describes one type of document (or one section of `02-design.md`), with the question it answers and an
-example based on the Room. The **ADRs** come right after the requirements, although they are stored in their own
-directory: they are not written at the end, but **during** the whole design, every time a significant decision is
-taken, so it is worth knowing how to write them before the first decision appears.
+Each page of the guide describes one type of document, with the question it answers and an example based on the Room.
+The pages follow the order in which the notations are introduced, so the pages on class and sequence diagrams (both
+in the software design) come before the page on the contracts. The **ADRs** come right after the requirements: they
+are not written at the end, but **during** the whole design, every time a significant decision is taken, so it is
+worth knowing how to write them before the first decision appears.
 
-| # | Document type | Answers | Project file | Guide |
-|---|---|---|---|---|
-| 1 | Requirements | *What must the system achieve and how will it be evaluated?* | `design/01-requirements.md` | [Requirements](documents/01-requirements.md) |
-| 2 | Architecture decision records | *Why is the system like this?* | `design/adr/` | [Architecture Decision Records](documents/02-architecture-decision-records.md) |
-| 3 | Architecture and components | *Which parts compose the system, how do they communicate, who is responsible for what?* | `design/02-design.md` | [Architecture and Components](documents/03-architecture-and-components.md) |
-| 4 | Data model | *Which data does the system handle, and who owns them?* | `design/02-design.md` | [Data Model](documents/04-data-model.md) |
-| 5 | UML class diagrams | *What is the static structure of the software?* | `design/02-design.md` | [UML Class Diagrams](documents/05-uml-class-diagrams.md) |
-| 6 | Sequence and state diagrams | *How do the parts collaborate over time in a scenario?* | `design/02-design.md` | [Sequence (and State) Diagrams](documents/06-sequence-and-state-diagrams.md) |
-| 7 | Communication contracts | *Exactly how do the components communicate?* | `design/03-contracts.md` | [Communication Contracts](documents/07-communication-contracts.md) |
-| 8 | Implementation plan | *How will the team build and integrate the system?* | `design/04-implementation-plan.md` | [Implementation Plan](documents/08-implementation-plan.md) |
+| # | Document | Acronym | Answers | Project file | Guide |
+|---|---|---|---|---|---|
+| 0 | Project specification | SPEC | *What does who asks for the system need?* | `00-project-specification.md` | [Running Example](03-running-example.md) |
+| 1 | Open questions and answers | OQ | *What was unclear, and what did the stakeholders answer?* | `01-open-questions-and-answers.md` | [Open Questions and Answers](documents/01-open-questions-and-answers.md) |
+| 2 | Requirements | REQ | *What must the system achieve and how will it be evaluated? What is left open for the design?* | `02-requirements.md` | [Requirements](documents/02-requirements.md) |
+| 3 | ADR definition and ADRs | ADRD | *Which open points need a decision, and why is the system like this?* | `03-adr-definition.md`, `adr/` | [Architecture Decision Records](documents/03-architecture-decision-records.md) |
+| 4 | Architecture | ARCH | *Which parts compose the system, how do they communicate, who is responsible for what?* | `04-architecture.md` | [Architecture and Components](documents/04-architecture-and-components.md) |
+| 5 | Data model | DM | *Which data does the system handle, and who owns them?* | `05-data-model.md` | [Data Model](documents/05-data-model.md) |
+| 6 | Software design: classes | SWD | *What is the static structure of the software?* | `07-software-design.md` | [UML Class Diagrams](documents/06-uml-class-diagrams.md) |
+| 7 | Software design: interactions | SWD | *How do the parts collaborate over time in a scenario?* | `07-software-design.md` | [Sequence (and State) Diagrams](documents/07-sequence-and-state-diagrams.md) |
+| 8 | Contracts | CTR | *Exactly how do the components communicate?* | `06-contracts.md` | [Communication Contracts](documents/08-communication-contracts.md) |
+| 9 | Implementation plan | PLAN | *How will the team build and integrate the system?* | `08-implementation-plan.md` | [Implementation Plan](documents/09-implementation-plan.md) |
+
+The project files are in `design/v1/`.
 
 ## Consistency Rules
 
-- Requirements have stable identifiers referenced by the design, implementation increments and checks.
+- Each document refers only to the documents **before** it; a need of a later document is written as an open point.
+- Requirements have stable identifiers, cited by the ADRs, the design, the phases of the plan and the checks.
+- Diagrams contain no identifiers (`FR-xx`, `C-xx`, `ADR-xxxx`): the references are in the text around them.
+- Every component of the architecture corresponds to requirements, and every flow to a contract.
+- The data model, the DTOs and the payload fields agree (same names, types and units), through the codecs.
 - Class and method names in the final UML diagrams match the code.
-- The data model, the DTOs and the payload fields agree (same names, types and units).
-- Every flow of the architecture diagram corresponds to a contract, and vice versa.
 - Sequence diagrams agree with the class operations and communication contracts they represent.
 - Interface changes include corresponding contract updates.
 - Significant decisions are recorded when made and superseded explicitly when replaced.
@@ -106,19 +114,25 @@ taken, so it is worth knowing how to write them before the first decision appear
 
 Use this checklist before each review or delivery:
 
+- [ ] Every open question has the answer of the stakeholders, and the requirements cite it.
 - [ ] Every requirement has an ID, a single expectation and an observable acceptance criterion.
 - [ ] Scope exclusions and assumptions are written down.
-- [ ] The architecture diagram shows all running parts, external systems and the direction and protocol of each flow.
+- [ ] The requirements end with the open points for the design, and each one is answered by an ADR or by a note.
+- [ ] At least two ADRs describe real choices, with alternatives and consequences.
+- [ ] The architecture diagram shows all running parts, external systems and the direction and content of each flow.
 - [ ] The data model has a data dictionary with types, units, constraints and owner (plus an ER diagram when there are
       relevant relationships between entities).
-- [ ] Class diagrams use the same names as the code.
-- [ ] Each important interaction has a sequence diagram with at least one failure flow overall.
 - [ ] The protocol specifications state the delivery guarantees (e.g., QoS, retained) of each message, with the reason.
 - [ ] Every topic/endpoint used in the code is described in the contracts, with an example and validation rules.
-- [ ] Each message has a DTO shared by its producer and its consumers.
-- [ ] At least two ADRs describe real choices, with alternatives and consequences.
-- [ ] The implementation plan has small increments with completion criteria and owners.
-- [ ] Every requirement is realized by at least one component and built in one increment.
+- [ ] Each message has a DTO shared by its producer and its consumers, or a standard format (e.g., SenML) with the
+      codec that translates it.
+- [ ] The HTTP API is modeled as resources: nouns in the URIs, the meaning in the method.
+- [ ] Class diagrams use the same names as the code: values as attributes, objects as associations named by the
+      attribute.
+- [ ] Each important interaction has a sequence diagram with at least one failure flow overall.
+- [ ] The implementation plan has phases with owners and a *Done when* check.
+- [ ] Every requirement is realized by at least one component and built in one phase.
+- [ ] Every document refers only to the documents before it, and no diagram contains identifiers.
 - [ ] The README explains how to install, configure and run the project.
 
 The final outcome is working software supported by a coherent explanation of what it must achieve, how it is

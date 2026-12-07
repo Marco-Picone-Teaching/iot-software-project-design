@@ -1,13 +1,13 @@
 # Communication Contracts
 
-[← Sequence (and State) Diagrams](06-sequence-and-state-diagrams.md) · [↑ Project documents](../04-project-documents.md) · [Implementation Plan →](08-implementation-plan.md)
+[← Sequence (and State) Diagrams](07-sequence-and-state-diagrams.md) · [↑ Project documents](../04-project-documents.md) · [Implementation Plan →](09-implementation-plan.md)
 
 > Examples use the [Room running example](../03-running-example.md): a Temperature Sensor and a Humidity Sensor
 > publishing SenML over MQTT, and a Room Monitor offering an HTTP API to the Building Management Platform.
 
 > **New to the notation?** Read the background guide on [Data Models and DTOs](../background/08-data-models-and-dtos.md) first.
 
-**Document:** `design/03-contracts.md` - **Answers:** *exactly how do the components communicate?*
+**Document:** `design/v1/06-contracts.md` (CTR) - **Answers:** *exactly how do the components communicate?*
 
 A **contract** makes the expectations at an interface explicit, so that different developers can build compatible
 components without looking at each other's code. An example message alone is not a contract: the units, the time
@@ -20,7 +20,7 @@ For **each protocol** used by the system, the document has three parts:
 | Part | Content |
 |---|---|
 | **Protocol specifications** | The rules shared by all the messages of that protocol: version, server or broker, identifiers, sessions, reconnection, security, topic or path namespace, delivery guarantees, encoding, time conventions, error format |
-| **Data transfer objects (DTOs)** | The logical content of the messages, independent of the encoding: fields, types, units, meaning |
+| **DTOs** | The content of each message whose structure the project defines: fields, types, units, meaning. A message in a standard format (e.g., SenML) has no DTO: its fields are mapped directly onto the data model |
 | **Contracts** | One section per message or endpoint (`C-01`, `C-02`, ...), always with the same structure: summary table, complete example, field table, invalid input and errors |
 
 When a component sends **commands** to an actuator, distinguish command transmission from successful execution: if the
@@ -57,7 +57,7 @@ The sensors **push** their data: they publish on the broker and the Room Monitor
 | Protocol | MQTT 3.1.1 |
 | Broker | `localhost:1883` (configuration), no TLS and no authentication (OUT-02, ASM-02) |
 | Client identifiers | `room-<room_id>-<sensor_id>` for the sensors, `room-monitor` for the Room Monitor (one instance for all the rooms) |
-| Subscriptions (ADR-0005) | The Room Monitor subscribes to all the rooms with one filter per kind of message (see *Topics*); the messages of rooms and sensors that are not registered are discarded and logged (FR-04) |
+| Subscriptions (ADR-0004) | The Room Monitor subscribes to all the rooms with one filter per kind of message (see *Topics*); the messages of rooms and sensors that are not registered are discarded and logged (FR-04) |
 | Session | Clean session; keep alive 30 s |
 | Reconnection (QR-02) | Automatic, waiting at most 8 s between two attempts. The subscriptions are renewed in the connection callback (`on_connect`) at every connection |
 | Content type | Telemetry `application/senml+json` (SenML+JSON, RFC 8428); status `application/json`; UTF-8. MQTT 3.1.1 has no field for the content type in the message, so it is fixed **per topic** by the contract (MQTT 5 can also carry it as a message property) |
@@ -81,22 +81,24 @@ The sensors **push** their data: they publish on the broker and the Room Monitor
 **Disconnections and lost messages:** telemetry published while the Room Monitor is disconnected is lost and replaced by
 the next measurement. When the Room Monitor reconnects, the broker delivers again the retained status of every sensor.
 
-### 1.2 DTOs
+### 1.2 DTOs and Standard Formats
 
-**`Measurement`** (C-01, C-02): one measurement of one sensor.
+**Telemetry** (C-01, C-02): **no DTO**. The structure is imposed by a standard: a SenML+JSON pack with one record
+(RFC 8428), shown field by field in each contract. The codec translates it directly into the data class `Measurement`
+of the [data model](05-data-model.md):
+
+| SenML field | Meaning | Data model field (`Measurement`) |
+|---|---|---|
+| `bn` (base name) | `urn:dev:sensor:<sensor_id>:` | `sensor_id` |
+| `bt` (base time) | Time of the measurement, Unix time (UTC) | `timestamp` |
+| `n` (name) | `temperature` or `humidity` | `kind` |
+| `u` (unit) | `Cel` or `%RH` | - : checked, not kept |
+| `v` (value) | Measured value | `value` |
+
+**`StatusDto`** (C-03): the availability declared by a sensor. The sensor is identified by the topic.
 
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
-| `sensor_id` | string | - | Sensor that produced the measurement |
-| `kind` | string | - | `temperature` or `humidity` |
-| `value` | float | `Cel` or `%RH` | Measured value |
-| `timestamp` | float | s | Time of the measurement, Unix time (UTC) |
-
-**`StatusDto`** (C-03): the availability declared by a sensor.
-
-| Field | Type | Unit | Meaning |
-|---|---|---|---|
-| `sensor_id` | string | - | Taken from the topic |
 | `status` | string | - | `online` or `offline` |
 
 ### 1.3 C-01 - Temperature Telemetry
@@ -109,7 +111,7 @@ the next measurement. When the Room Monitor reconnects, the broker delivers agai
 | QoS | 0 |
 | Retained | No |
 | Content type | `application/senml+json` (SenML+JSON, RFC 8428) |
-| DTO | `Measurement` with `kind` = `temperature` |
+| Data model | `Measurement`, with `kind` = `temperature` |
 | Trigger | Every 10 s (FR-01) |
 
 **Example:** sensor `temp-01` of room `101`.
@@ -122,9 +124,9 @@ Content type: application/senml+json
 Payload:      [{"bn": "urn:dev:sensor:temp-01:", "bt": 1764000000.0, "n": "temperature", "u": "Cel", "v": 21.5}]
 ```
 
-**Fields (SenML → DTO):**
+**Fields (SenML → data model):**
 
-| SenML field | Example | Type | Unit | Required | DTO field | Validation |
+| SenML field | Example | Type | Unit | Required | Data model field | Validation |
 |---|---|---|---|---|---|---|
 | `bn` (base name) | `urn:dev:sensor:temp-01:` | string | - | yes | `sensor_id` | Must be `urn:dev:sensor:<sensor_id>:`, with the same `sensor_id` of the topic |
 | `bt` (base time) | `1764000000.0` | number | s | yes | `timestamp` | Unix time (UTC) |
@@ -146,7 +148,7 @@ change.
 | QoS | 0 |
 | Retained | No |
 | Content type | `application/senml+json` (SenML+JSON, RFC 8428) |
-| DTO | `Measurement` with `kind` = `humidity` |
+| Data model | `Measurement`, with `kind` = `humidity` |
 | Trigger | Every 10 s (FR-01) |
 
 **Example:** sensor `hum-01` of room `101`.
@@ -159,9 +161,9 @@ Content type: application/senml+json
 Payload:      [{"bn": "urn:dev:sensor:hum-01:", "bt": 1764000000.0, "n": "humidity", "u": "%RH", "v": 45.0}]
 ```
 
-**Fields (SenML → DTO):**
+**Fields (SenML → data model):**
 
-| SenML field | Example | Type | Unit | Required | DTO field | Validation |
+| SenML field | Example | Type | Unit | Required | Data model field | Validation |
 |---|---|---|---|---|---|---|
 | `bn` (base name) | `urn:dev:sensor:hum-01:` | string | - | yes | `sensor_id` | Must be `urn:dev:sensor:<sensor_id>:`, with the same `sensor_id` of the topic |
 | `bt` (base time) | `1764000000.0` | number | s | yes | `timestamp` | Unix time (UTC) |
@@ -211,7 +213,7 @@ Payload:      {"status": "offline"}
 The payload has no timestamp: the Last Will is registered at connection time, so it cannot contain the time of the
 disconnection. The `online` message is needed also after a **restart of the broker**: in that case no Last Will is
 published, and the sensor declares itself again when it reconnects. The effect of these messages on the state of a
-sensor is described by the [state diagram and its transition table](06-sequence-and-state-diagrams.md#2-state-diagrams).
+sensor is described by the [state diagram and its transition table](07-sequence-and-state-diagrams.md#2-state-diagrams).
 
 **Invalid input:** not JSON, missing `status`, unknown value, room not registered, sensor not registered in that room (FR-10, FR-11).
 The message is discarded and logged (FR-04).
@@ -233,7 +235,7 @@ Monitor to add and remove rooms, to read their state and to change their comfort
 | Content type | Every request and response body is `application/json` (UTF-8), declared in the `Content-Type` header; requests and responses without a body have no `Content-Type` |
 | Units and times | As in the telemetry: `Cel`, `%RH`; Unix time in seconds (UTC) |
 | Resources | A **room** (`/rooms/{room_id}`) contains its sensors and has exactly one **comfort policy** (`/rooms/{room_id}/comfort-policy`) |
-| Persistence | Every change (C-04, C-06, C-10) is saved to the [data files](04-data-model.md#files-read-and-written-by-the-room-monitor) **before** the response; if saving fails, nothing changes and the answer is `500` |
+| Persistence | Every change (C-04, C-06, C-10) is saved to the [data files](05-data-model.md#files-read-and-written-by-the-room-monitor) **before** the response; if saving fails, nothing changes and the answer is `500` |
 | Errors | Every error response has an `ErrorDto` body (Section 2.2) |
 | Idempotency | `GET`, `PUT` and `DELETE` are idempotent in their effect; `POST` is not: adding the same room twice is rejected with `409` |
 
@@ -259,9 +261,30 @@ Every error response has content type `application/json` and an `ErrorDto` body.
 | `201 Created` | The room was added; the `Location` header contains its path |
 | `204 No Content` | The room was removed; there is no body |
 | `400 Bad Request` | The body is not valid JSON or a field is not valid; nothing changes |
-| `404 Not Found` | The room is not registered |
+| `404 Not Found` | The room is not registered, or the path does not exist |
+| `405 Method Not Allowed` | The resource exists but does not offer the method; the `Allow` header lists the methods it offers |
 | `409 Conflict` | The room, or one of its sensors, is already registered |
 | `500 Internal Server Error` | The data files cannot be written; nothing changes |
+
+**Errors common to every endpoint:**
+
+| Case | Code | Body |
+|---|---|---|
+| The path does not exist (e.g., `GET /room/101`) | `404` | `{"error": "not_found", "message": "/room/101 does not exist"}` |
+| The resource does not offer the method (e.g., `DELETE /rooms`) | `405`, with `Allow: GET, POST` | `{"error": "method_not_allowed", "message": "DELETE is not allowed on /rooms"}` |
+
+```http
+DELETE /rooms HTTP/1.1
+Host: monitor.local:5000
+```
+
+```http
+HTTP/1.1 405 Method Not Allowed
+Allow: GET, POST
+Content-Type: application/json
+
+{"error": "method_not_allowed", "message": "DELETE is not allowed on /rooms"}
+```
 
 ### 2.2 DTOs
 
@@ -289,7 +312,7 @@ Every error response has content type `application/json` and an `ErrorDto` body.
 |---|---|---|---|
 | `sensor_id` | string | - | Identifier of the sensor |
 | `kind` | string | - | `temperature` or `humidity` |
-| `status` | string | - | `unknown`, `online`, `silent` or `offline` (see the [state diagram](06-sequence-and-state-diagrams.md#2-state-diagrams)) |
+| `status` | string | - | `unknown`, `online`, `silent` or `offline` (see the [state diagram](07-sequence-and-state-diagrams.md#2-state-diagrams)) |
 | `latest` | object or `null` | - | The latest valid measurement: `value`, `unit`, `timestamp`; `null` before the first one |
 
 **`AlertDto`** (C-08): one active alert.
@@ -304,7 +327,7 @@ Every error response has content type `application/json` and an `ErrorDto` body.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `error` | string | A stable code, for the program: `invalid_json`, `invalid_field`, `invalid_range`, `room_exists`, `sensor_in_use`, `unknown_room`, `storage_error` |
+| `error` | string | A stable code, for the program: `invalid_json`, `invalid_field`, `invalid_range`, `room_exists`, `sensor_in_use`, `unknown_room`, `storage_error`, `not_found`, `method_not_allowed` |
 | `message` | string | A readable description, for the developer |
 
 The DTOs contain only what the platform needs: the internal fields of the data model (e.g., `last_seen`) are not
@@ -361,7 +384,16 @@ HTTP/1.1 201 Created
 Location: /rooms/101
 Content-Type: application/json
 
-{"room_id": "101", "name": "Meeting room 1", "sensors": [...], "comfort_policy": {...}}
+{
+  "room_id": "101",
+  "name": "Meeting room 1",
+  "sensors": [{"sensor_id": "temp-01", "kind": "temperature"},
+              {"sensor_id": "hum-01", "kind": "humidity"}],
+  "comfort_policy": {
+    "temperature": {"min_value": 18.0, "max_value": 26.0, "unit": "Cel"},
+    "humidity": {"min_value": 30.0, "max_value": 60.0, "unit": "%RH"}
+  }
+}
 ```
 
 **Validation of the body:** `room_id` valid; at least one sensor; every `sensor_id` valid and not repeated; `kind` is
@@ -413,6 +445,8 @@ Content-Type: application/json
                       "humidity": {"min_value": 30.0, "max_value": 60.0, "unit": "%RH"}}}
 ]
 ```
+
+With no room registered, the body is an empty list: `[]`.
 
 **Errors:** none specific to this contract.
 
@@ -476,7 +510,8 @@ GET /rooms/101/sensors HTTP/1.1
 Host: monitor.local:5000
 ```
 
-**Response (success):** `temp-01` is online; `hum-01` has not published for more than 30 s.
+**Response (success):** `temp-01` is online and measured 27.0 °C; `hum-01` has not published for more than 30 s (the
+same moment as the example of C-08).
 
 ```http
 HTTP/1.1 200 OK
@@ -484,9 +519,21 @@ Content-Type: application/json
 
 [
   {"sensor_id": "temp-01", "kind": "temperature", "status": "online",
-   "latest": {"value": 21.5, "unit": "Cel", "timestamp": 1764000000.0}},
+   "latest": {"value": 27.0, "unit": "Cel", "timestamp": 1764000010.0}},
   {"sensor_id": "hum-01", "kind": "humidity", "status": "silent",
    "latest": {"value": 45.0, "unit": "%RH", "timestamp": 1763999950.0}}
+]
+```
+
+**Response (success, right after the room is added):** no sensor has published yet.
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+[
+  {"sensor_id": "temp-01", "kind": "temperature", "status": "unknown", "latest": null},
+  {"sensor_id": "hum-01", "kind": "humidity", "status": "unknown", "latest": null}
 ]
 ```
 
@@ -643,8 +690,8 @@ Content-Type: application/json
 
 **Why `POST` for the room and `PUT` for the policy:** a room is a new resource, created once: `POST` fails with `409`
 if it exists. The policy always exists together with its room, so it is never created on its own: it is only read and
-replaced. The choice and its alternatives are explained in [ADR-0002](02-architecture-decision-records.md).
+replaced. The choice and its alternatives are explained in [ADR-0002](03-architecture-decision-records.md).
 
 ---
 
-[← Sequence (and State) Diagrams](06-sequence-and-state-diagrams.md) · [↑ Project documents](../04-project-documents.md) · [Implementation Plan →](08-implementation-plan.md)
+[← Sequence (and State) Diagrams](07-sequence-and-state-diagrams.md) · [↑ Project documents](../04-project-documents.md) · [Implementation Plan →](09-implementation-plan.md)

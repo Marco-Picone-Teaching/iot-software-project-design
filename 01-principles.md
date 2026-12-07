@@ -273,7 +273,7 @@ the conditions under which it applies and an **observable acceptance criterion**
 verifiable; "with five devices publishing one message per second, the command is published within one second" is.
 Distinguish **functional** requirements (*what* the system does), **quality** or *non-functional* requirements (*how
 well* it does it), **constraints** imposed on the solution, **assumptions** and **scope exclusions**: the
-[Requirements](documents/01-requirements.md#types-of-requirements) page defines each of them.
+[Requirements](documents/02-requirements.md#types-of-requirements) page defines each of them.
 
 ### P3 - Separate responsibilities
 
@@ -288,7 +288,7 @@ service or container.
 Wherever two parts developed by different people communicate, write down the **contract**: who produces and who
 consumes, protocol, topic or endpoint, payload structure, field types, units, validation rules, errors.
 Specify also the **protocol parameters** that affect the behavior (e.g., for MQTT: QoS, retained messages, client ids,
-sessions) and the **data transfer objects** (DTOs), i.e., the logical content of each message independent of its encoding.
+sessions) and the **data transfer objects** (DTOs), i.e., the content of each message whose structure the project defines.
 A shared contract allows developers to work in parallel and to integrate without surprises.
 
 ### P5 - Record decisions when you make them
@@ -347,11 +347,11 @@ elements, contracts (`C-xx`), ADRs and increments.
 
 ```mermaid
 flowchart LR
-    FR["FR-01<br/>requirement"] --> DES["Components / classes<br/>that realize it"]
-    FR --> CON["C-01<br/>contract involved"]
-    DES --> INC["Increment 1<br/>where it is built"]
+    FR["A requirement"] --> DES["Components / classes<br/>that realize it"]
+    FR --> CON["The contracts<br/>involved"]
+    DES --> INC["The increment<br/>where it is built"]
     CON --> INC
-    ADR["ADR-0001<br/>decision"] -. "motivates" .-> DES
+    ADR["A decision<br/>(ADR)"] -. "motivates" .-> DES
 ```
 
 Traceability allows answering practical questions quickly:
@@ -367,11 +367,15 @@ reading order, **not** a strict production order.
 
 | Document | Started during | Refined during | Typical update trigger |
 |---|---|---|---|
-| Requirements | Requirements definition | Design, development | Ambiguity found, scope change agreed |
-| Design (components, classes, sequences) | Design | Development | New class, renamed method, new interaction |
-| Contracts | Design | Development | Any change of topic, endpoint or payload |
-| ADRs | Design | Whenever a significant decision is taken | New decision, superseded decision |
-| Implementation plan | Design and planning | Each increment | Progress, new tasks, changed priorities |
+| Project specification (SPEC) | Before the project | Rarely: it is the starting point | The stakeholders change the need |
+| Open questions and answers (OQ) | Reading the specification | Requirements, design | A new question, an answer that changes |
+| Requirements (REQ) | Requirements definition | Design, development | Ambiguity found, scope change agreed, a new open point |
+| ADR definition and ADRs (ADRD) | Design | Whenever a significant decision is taken | New decision, superseded decision |
+| Architecture (ARCH) | Design | Development | New component, new flow |
+| Data model (DM) | Design | Development | New entity, field or file |
+| Contracts (CTR) | Design | Development | Any change of topic, endpoint, payload or DTO |
+| Software design (SWD) | Design | Development | New class, renamed method, new interaction |
+| Implementation plan (PLAN) | Design and planning | Each phase | Progress, new tasks, changed priorities |
 
 ```mermaid
 stateDiagram-v2
@@ -400,7 +404,7 @@ The documents are also coordination tools:
 ```mermaid
 sequenceDiagram
     participant A as Developer A<br/>(producer)
-    participant Doc as Contract C-01
+    participant Doc as Contract
     participant B as Developer B<br/>(consumer)
 
     A->>Doc: propose topic and payload
